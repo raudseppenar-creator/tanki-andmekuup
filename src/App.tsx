@@ -20,7 +20,20 @@ import { ROMAN, TYPE_LABELS, fmtNum } from './utils';
 type Status = 'idle' | 'loading' | 'notFound' | 'error' | 'private' | 'ok';
 
 const TYPE_ORDER = ['heavyTank', 'mediumTank', 'lightTank', 'AT-SPG', 'SPG'];
-
+const NATIONS: { key: string; label: string }[] = [
+  { key: 'ussr', label: 'NSVL' },
+  { key: 'germany', label: 'Saksamaa' },
+  { key: 'usa', label: 'USA' },
+  { key: 'france', label: 'Prantsusmaa' },
+  { key: 'uk', label: 'Suurbritannia' },
+  { key: 'czech', label: 'Tšehhi' },
+  { key: 'japan', label: 'Jaapan' },
+  { key: 'china', label: 'Hiina' },
+  { key: 'poland', label: 'Poola' },
+  { key: 'sweden', label: 'Rootsi' },
+  { key: 'italy', label: 'Itaalia' },
+];
+const NATION_LABELS: Record<string, string> = Object.fromEntries(NATIONS.map((n) => [n.key, n.label]));
 type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxXp' | 'maxFrags';
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
@@ -43,7 +56,8 @@ export default function App() {
   const ALL_TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   const [typeFilter, setTypeFilter] = useState<string[]>(TYPE_ORDER);
    const [markFilter, setMarkFilter] = useState<number | null>(null);
- 
+ const [nationFilter, setNationFilter] = useState<string | null>(null);
+const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [sortKey, setSortKey] = useState<SortKey>('combined');
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -231,6 +245,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             name: info?.name ?? `Tank ${s.tank_id}`,
             tier: info?.tier ?? 0,
             type: info?.type ?? '',
+            nation: info?.nation ?? '',
             image: info?.image ?? null,
             battles: s.battles,
             marksOnGun: marks.get(s.tank_id) ?? 0,
@@ -338,6 +353,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
       if (!typeFilter.includes(r.type)) return false;
       if (q && !r.name.toLowerCase().includes(q)) return false;
             if (markFilter !== null && r.marksOnGun !== markFilter) return false;
+      if (nationFilter !== null && r.nation !== nationFilter) return false;
       return true;
     });
     const dir = sortAsc ? 1 : -1;
@@ -364,7 +380,8 @@ const [autoRefresh, setAutoRefresh] = useState(true);
       }
     });
     return list;
-  }, [rows, searchText, tierFilter, typeFilter,markFilter, sortKey, sortAsc]);
+    }, [rows, searchText, tierFilter, typeFilter, markFilter, nationFilter, sortKey, sortAsc]);
+
 
   const toggleTier = (t: number) =>
     setTierFilter((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
@@ -972,6 +989,42 @@ const [autoRefresh, setAutoRefresh] = useState(true);
     </button>
   ))}
 </div>
+<div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-stone-800/80 pt-2.5">
+  <div className="flex flex-wrap items-center gap-1.5">
+    <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">Riik</span>
+    {NATIONS.map((n) => (
+      <button
+        key={n.key}
+        onClick={() => setNationFilter(nationFilter === n.key ? null : n.key)}
+        className={`rounded-md px-2 py-1 text-xs font-semibold transition-all ${
+          nationFilter === n.key
+            ? 'bg-amber-500 text-stone-950'
+            : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+        }`}
+      >
+        {n.label}
+      </button>
+    ))}
+  </div>
+  <div className="flex items-center gap-1 rounded-lg border border-stone-700 bg-stone-800/90 p-0.5">
+    <button
+      onClick={() => setViewMode('cards')}
+      className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+        viewMode === 'cards' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
+      }`}
+    >
+      Kaardid
+    </button>
+    <button
+      onClick={() => setViewMode('table')}
+      className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+        viewMode === 'table' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
+      }`}
+    >
+      Tabel
+    </button>
+  </div>
+</div>
 
             </div>
 
@@ -980,7 +1033,46 @@ const [autoRefresh, setAutoRefresh] = useState(true);
               <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-10 text-center text-stone-400">
                 Ühtegi tanki ei vasta otsingule ja filtritele.
               </div>
-            ) : (
+           ) : viewMode === 'table' ? (
+  <div className="overflow-x-auto rounded-xl border border-stone-800 bg-stone-900/70">
+    <table className="w-full text-left text-sm">
+      <thead className="border-b border-stone-800 bg-stone-950/60 text-xs uppercase text-stone-400">
+        <tr>
+          <th className="px-3 py-2.5">Tank</th>
+          <th className="px-2 py-2.5">Riik</th>
+          <th className="px-2 py-2.5">Tase</th>
+          <th className="px-2 py-2.5">GM</th>
+          <th className="px-2 py-2.5 text-right">Lahingud</th>
+          <th className="px-2 py-2.5 text-right">Võidud</th>
+          <th className="px-2 py-2.5 text-right">Keskm. dmg</th>
+          <th className="px-2 py-2.5 text-right">Rekord XP</th>
+          <th className="px-3 py-2.5 text-right">WN8</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-stone-800/70">
+        {filtered.map((row) => (
+          <tr key={row.tank_id} className="hover:bg-stone-800/40">
+            <td className="flex items-center gap-2 px-3 py-2 font-semibold text-stone-100">
+              {row.image && <img src={row.image} alt="" className="h-7 w-11 object-contain" />}
+              <span>{row.name}</span>
+            </td>
+            <td className="px-2 py-2 text-xs text-stone-400">{NATION_LABELS[row.nation] ?? row.nation}</td>
+            <td className="px-2 py-2 font-bold text-amber-400">{ROMAN[row.tier - 1]}</td>
+            <td className="px-2 py-2 text-amber-300">{row.marksOnGun > 0 ? `${row.marksOnGun}/3` : '—'}</td>
+            <td className="px-2 py-2 text-right tabular-nums">{fmtNum(row.battles)}</td>
+            <td className="px-2 py-2 text-right tabular-nums text-emerald-400">{row.winRate.toFixed(1)}%</td>
+            <td className="px-2 py-2 text-right tabular-nums text-amber-300">{fmtNum(Math.round(row.avgDirectDamage))}</td>
+            <td className="px-2 py-2 text-right tabular-nums text-stone-300">{fmtNum(row.maxXp)}</td>
+            <td className="px-3 py-2 text-right">
+              <span className={`rounded px-2 py-0.5 text-xs font-bold ${wn8Color(row.wn8)}`}>{row.wn8 ?? '—'}</span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+) : (
+
               <div className="grid gap-4 lg:grid-cols-2">
                 {filtered.map((row) => {
                   const sessBattles = sessionInfo?.deltas.get(row.tank_id)?.battles ?? 0;
