@@ -371,7 +371,11 @@ const [autoRefresh, setAutoRefresh] = useState(true);
       setRefreshing(false);
     }
   }, [playerName, refreshing, doSearch]);
-
+  useAutoRefresh({
+    onRefresh: refreshData,
+    intervalMs: 60000,
+    enabled: status === 'ok' && autoRefresh,
+  });
   const sessionInfo = useMemo(() => {
     if (!session || rows.length === 0 || currentStatsRef.current.length === 0) return null;
     const deltas = sessionDeltas(session, currentStatsRef.current);
