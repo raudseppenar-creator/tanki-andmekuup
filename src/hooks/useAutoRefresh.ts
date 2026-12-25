@@ -1,40 +1,44 @@
-import { useState } from 'react';
-import { useAutoRefresh } from './hooks/useAutoRefresh';
-// ... sinu olemasolevad impordid ...
+import { useEffect, useRef } from 'react';
 
-export function App() {
-  // Oletame, et sul on olemas olek (state), kas automaatne uuendus on sees
-  const [autoUpdate, setAutoUpdate] = useState(true);
+interface UseAutoRefreshProps {
+  onRefresh: () => Promise<void> | void;
+  intervalMs?: number;
+  enabled?: boolean;
+}
 
-  // Sinu olemasolev funktsioon, mis uuendab andmeid (asenda õige nimega!)
-  const refreshData = async () => {
-    console.log('Uuendan andmeid automaatselt...', new Date().toLocaleTimeString());
-    // Siia sinu olemasolev andmete laadimise kood, nt:
-    // await loadPlayerStats(playerName);
-  };
+export function useAutoRefresh({
+  onRefresh,
+  intervalMs = 120000,
+  enabled = true,
+}: UseAutoRefreshProps) {
+  const savedCallback = useRef(onRefresh);
 
-  // Käivitame automaatse uuenduse iga 1 minuti tagant (60000 ms)
-  useAutoRefresh({
-    onRefresh: refreshData,
-    intervalMs: 60000, // 1 minut (soovitan panna 120000 ehk 2 min)
-    enabled: autoUpdate, // Töötab ainult siis, kui linnuke on sees
-  });
+  useEffect(() => {
+    savedCallback.current = onRefresh;
+  }, [onRefresh]);
 
-  return (
-    <div>
-      {/* Sinu olemasolevate nuppude juurde lisa lüliti */}
-      <button onClick={refreshData}>Värskenda andmeid</button>
-      
-      <label style={{ marginLeft: '12px', color: '#ccc', cursor: 'pointer' }}>
-        <input
-          type="checkbox"
-          checked={autoUpdate}
-          onChange={(e) => setAutoUpdate(e.target.checked)}
-        />
-        {' '}Automaatne uuendus (1 min)
-      </label>
+  useEffect(() => {
+    if (!enabled) return;
 
-      {/* ... ülejäänud sinu rakendus ... */}
-    </div>
-  );
+    const tick = () => {
+      if (!document.hidden) {
+        savedCallback.current();
+      }
+    };
+
+    const id = setInterval(tick, intervalMs);
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        savedCallback.current();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [intervalMs, enabled]);
 }
