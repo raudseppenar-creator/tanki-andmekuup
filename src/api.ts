@@ -141,3 +141,22 @@ export async function fetchTankInfos(tankIds: number[]): Promise<Map<number, Tan
   }
   return map;
 }
+export async function fetchVehicleGunInfo(tankId: number): Promise<{ gunName: string; alphaDamage: number } | null> {
+  const data = await fetchWg<
+    Record<
+      string,
+      {
+        default_profile?: {
+          gun?: { name?: string; damage?: number[] };
+        };
+      } | null
+    >
+  >('/wot/encyclopedia/vehicles/', {
+    tank_id: String(tankId),
+    fields: 'default_profile.gun.name,default_profile.gun.damage',
+  });
+  const gun = data?.[String(tankId)]?.default_profile?.gun;
+  if (!gun) return null;
+  const dmgList = gun.damage ?? [];
+  return { gunName: gun.name ?? '', alphaDamage: dmgList[0] ?? 0 };
+}
