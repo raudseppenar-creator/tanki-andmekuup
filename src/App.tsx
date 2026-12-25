@@ -543,59 +543,76 @@ const [autoRefresh, setAutoRefresh] = useState(true);
         )}
 
         {/* sessiooni üldstatistika */}
-        {status === 'ok' && sessionInfo && sessionInfo.battles > 0 && (
-          <div className="mx-auto mb-6 max-w-3xl rounded-xl border border-amber-500/30 bg-amber-950/10 p-4">
-            <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wider text-amber-300">
-              Tänase sessiooni tulemused
-            </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
-                <p className="text-[11px] uppercase tracking-wider text-stone-400">Lahingud</p>
-                <p className="font-cinzel text-xl font-bold text-stone-100">+{sessionInfo.battles}</p>
-              </div>
-              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
-                <p className="text-[11px] uppercase tracking-wider text-stone-400">Võiduprotsent</p>
-                <p className="font-cinzel text-xl font-bold text-emerald-400">{sessionInfo.winRate.toFixed(0)}%</p>
-              </div>
-              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
-                <p className="text-[11px] uppercase tracking-wider text-stone-400">Keskmine kahju</p>
-                <p className="font-cinzel text-xl font-bold text-amber-300">{fmtNum(sessionInfo.avgDamage)}</p>
-              </div>
-              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
-                <p className="text-[11px] uppercase tracking-wider text-stone-400">WN8</p>
-                <p className={`inline-block rounded px-2 font-cinzel text-xl font-bold ${wn8Color(sessionWn8Total)}`}>
-                  {sessionWn8Total ?? '—'}
-                </p>
-              </div>
-            </div>
-                        {/* Sessioonis mängitud tankide kiirnimekiri */}
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-amber-500/20 pt-3 text-xs">
-              <span className="text-stone-400">Mängitud tankid:</span>
-              {rows
-                .filter((r) => (sessionInfo.deltas.get(r.tank_id)?.battles ?? 0) > 0)
-                .map((r) => {
-                  const d = sessionInfo.deltas.get(r.tank_id)!;
-                  const tankWn8 = sessionWn8ByTank.get(r.tank_id);
-                  return (
-                    <button
-                      key={r.tank_id}
-                      onClick={() => setSearchText(r.name)}
-                      className="flex items-center gap-1.5 rounded-md border border-stone-700 bg-stone-900/90 px-2.5 py-1 text-stone-200 transition-colors hover:border-amber-400 hover:text-amber-300"
-                    >
-                      <span className="font-semibold">{r.name}</span>
-                      <span className="text-stone-400">({d.battles} lahing)</span>
-                      {tankWn8 !== undefined && (
-                        <span className={`rounded px-1 font-bold ${wn8Color(tankWn8)}`}>
-                          {tankWn8}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-            </div>
+        {status === 'ok' && sessionInfo && sessionInfo.battles > 0 && (() => {
+          const sessionTanks = rows
+            .map((r) => ({ row: r, delta: sessionInfo.deltas.get(r.tank_id) }))
+            .filter((item): item is { row: typeof rows[0]; delta: NonNullable<typeof item.delta> } =>
+              Boolean(item.delta && item.delta.battles > 0)
+            );
 
-          </div>
-        )}
+          const totalTierBattles = sessionTanks.reduce((acc, t) => acc + t.row.tier * t.delta.battles, 0);
+          const avgSessionTier = sessionInfo.battles > 0 ? (totalTierBattles / sessionInfo.battles).toFixed(1) : '—';
+
+          return (
+            <div className="mx-auto mb-6 max-w-3xl rounded-xl border border-amber-500/30 bg-amber-950/10 p-4">
+              <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wider text-amber-300">
+                Tänase sessiooni tulemused
+              </p>
+              
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                  <p className="text-[11px] uppercase tracking-wider text-stone-400">Lahingud</p>
+                  <p className="font-cinzel text-xl font-bold text-stone-100">+{sessionInfo.battles}</p>
+                </div>
+                <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                  <p className="text-[11px] uppercase tracking-wider text-stone-400">Keskmine Tier</p>
+                  <p className="font-cinzel text-xl font-bold text-sky-300">{avgSessionTier}</p>
+                </div>
+                <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                  <p className="text-[11px] uppercase tracking-wider text-stone-400">Võiduprotsent</p>
+                  <p className="font-cinzel text-xl font-bold text-emerald-400">{sessionInfo.winRate.toFixed(0)}%</p>
+                </div>
+                <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                  <p className="text-[11px] uppercase tracking-wider text-stone-400">Keskmine kahju</p>
+                  <p className="font-cinzel text-xl font-bold text-amber-300">{fmtNum(sessionInfo.avgDamage)}</p>
+                </div>
+                <div className="col-span-2 rounded-lg bg-stone-900/70 p-3 text-center sm:col-span-1">
+                  <p className="text-[11px] uppercase tracking-wider text-stone-400">WN8</p>
+                  <p className={`inline-block rounded px-2 font-cinzel text-xl font-bold ${wn8Color(sessionWn8Total)}`}>
+                    {sessionWn8Total ?? '—'}
+                  </p>
+                </div>
+              </div>
+
+              {sessionTanks.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-amber-500/20 pt-3 text-xs">
+                  <span className="text-stone-400">Mängitud tankid:</span>
+                  {sessionTanks.map(({ row: r, delta: d }) => {
+                    const tankWn8 = sessionWn8ByTank.get(r.tank_id);
+                    const avgDmg = Math.round(d.damage / d.battles);
+                    return (
+                      <button
+                        key={r.tank_id}
+                        onClick={() => setSearchText(r.name)}
+                        className="flex items-center gap-1.5 rounded-md border border-stone-700 bg-stone-900/90 px-2.5 py-1 text-stone-200 transition-colors hover:border-amber-400 hover:text-amber-300"
+                      >
+                        <span className="text-amber-400/80">T{r.tier}</span>
+                        <span className="font-semibold">{r.name}</span>
+                        <span className="text-stone-400">({d.battles}x · {fmtNum(avgDmg)} dmg)</span>
+                        {tankWn8 !== undefined && (
+                          <span className={`rounded px-1 font-bold ${wn8Color(tankWn8)}`}>
+                            {tankWn8}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
 
         {/* viimased */}
         {recent.length > 0 && status === 'idle' && (
