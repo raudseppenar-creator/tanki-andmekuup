@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Filter, AlertTriangle, Loader2, Crosshair, Swords, X, History, Play, RefreshCw, RotateCcw, Timer } from 'lucide-react';
+import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { findPlayer, fetchPlayerStats, fetchTankInfos, fetchTankMarks, fetchWn8Expected, fetchTankMoERequirements, type Wn8Exp } from './api';
 import { supabase, isSupabaseConfigured } from './supabase';
 import {
@@ -51,6 +52,8 @@ export default function App() {
   const [moeState, setMoeState] = useState<'ok' | 'unavailable'>('ok');
   const [session, setSession] = useState<SessionSnapshot | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+const [autoRefresh, setAutoRefresh] = useState(true);
   const [achievements, setAchievements] = useState<GunmarkAchievement[]>([]);
 
   const currentStatsRef = useRef<TankStats[]>([]);
@@ -485,7 +488,7 @@ export default function App() {
 
         {/* sessiooni juhtnupud */}
         {status === 'ok' && (
-          <div className="mx-auto mb-6 flex max-w-3xl flex-wrap items-center justify-center gap-3">
+          <div className="mx-auto mb-6 flex max-w-3xl flex-wrap items-center justify-center gap-3">F
             {!session ? (
               <button
                 onClick={startSession}
@@ -518,6 +521,13 @@ export default function App() {
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
               Värskenda andmeid
             </button>
+            const isSamePlayer = playerName.toLowerCase() === trimmed.toLowerCase() && status === 'ok';
+if (!isSamePlayer) {
+  setStatus('loading');
+  setRows([]);
+  setAchievements([]);
+  setSearchText('');
+}
           </div>
         )}
 
