@@ -21,7 +21,7 @@ type Status = 'idle' | 'loading' | 'notFound' | 'error' | 'private' | 'ok';
 
 const TYPE_ORDER = ['heavyTank', 'mediumTank', 'lightTank', 'AT-SPG', 'SPG'];
 
-type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate';
+type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxDamage';
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'combined', label: 'Kombineeritud kahju' },
@@ -242,6 +242,9 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             winRate: (s.wins / b) * 100,
             avgFrags: s.frags / b,
             wn8: computeTankWn8(s, wn8exp.get(s.tank_id)),
+                    maxDamage: s.maxDamage,
+        maxFrags: s.maxFrags,
+
           };
         });
 
@@ -352,6 +355,10 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           return ((a.wn8 ?? -1) - (b.wn8 ?? -1)) * dir;
         case 'winrate':
           return (a.winRate - b.winRate) * dir;
+                  case 'assist':
+          return (Math.max(a.avgSpottingAssist, a.avgTrackAssist) - Math.max(b.avgSpottingAssist, b.avgTrackAssist)) * dir;
+        case 'maxDamage':
+          return (a.maxDamage - b.maxDamage) * dir;
       }
     });
     return list;
@@ -897,6 +904,29 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                   )}
                 </div>
               </div>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-stone-800/80 pt-2.5">
+  <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">Tipptulemused</span>
+  {[
+    { key: 'wn8' as SortKey, label: 'Parim WN8', val: Math.max(0, ...filtered.map((r) => r.wn8 ?? 0)) },
+    { key: 'damage' as SortKey, label: 'Keskmine dmg', val: Math.round(Math.max(0, ...filtered.map((r) => r.avgDirectDamage))) },
+    { key: 'assist' as SortKey, label: 'Parim spot/assist', val: Math.round(Math.max(0, ...filtered.map((r) => Math.max(r.avgSpottingAssist, r.avgTrackAssist)))) },
+    { key: 'battles' as SortKey, label: 'Enim lahinguid', val: Math.max(0, ...filtered.map((r) => r.battles)) },
+    { key: 'maxDamage' as SortKey, label: '1 lahingu rekord', val: Math.max(0, ...filtered.map((r) => r.maxDamage)) },
+  ].map((btn) => (
+    <button
+      key={btn.key}
+      onClick={() => { setSortKey(btn.key); setSortAsc(false); }}
+      className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-all ${
+        sortKey === btn.key
+          ? 'border-amber-400 bg-amber-950/50 text-amber-300'
+          : 'border-stone-700 bg-stone-800/80 text-stone-300 hover:border-amber-500/50'
+      }`}
+    >
+      {btn.label}: <span className="text-amber-300">{fmtNum(btn.val)}</span>
+    </button>
+  ))}
+</div>
+
             </div>
 
             {/* tankide kaardid */}
