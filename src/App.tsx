@@ -11,6 +11,7 @@ import {
 } from './gunmarks';
 import type { AccountSummary, TankMoE, TankRow, TankStats } from './types';
 import TankCard from './components/TankCard';
+import TankModal from './components/TankModal';
 import StatsOverview from './components/StatsOverview';
 import { computeTankWn8, wn8Color, wn8Label } from './wn8';
 import { loadSession, saveSession, clearSession, sessionDeltas, type SessionSnapshot } from './session';
@@ -58,6 +59,7 @@ export default function App() {
    const [markFilter, setMarkFilter] = useState<number | null>(null);
  const [nationFilter, setNationFilter] = useState<string | null>(null);
 const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [selectedTank, setSelectedTank] = useState<TankRow | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('combined');
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -1073,7 +1075,11 @@ const [autoRefresh, setAutoRefresh] = useState(true);
 </thead>
       <tbody className="divide-y divide-stone-800/70">
         {filtered.map((row) => (
-          <tr key={row.tank_id} className="hover:bg-stone-800/40">
+         <tr
+  key={row.tank_id}
+  onClick={() => setSelectedTank(row)}
+  className="cursor-pointer hover:bg-stone-800/60"
+>
             <td className="flex items-center gap-2 px-3 py-2 font-semibold text-stone-100">
               {row.image && <img src={row.image} alt="" className="h-7 w-11 object-contain" />}
               <span>{row.name}</span>
@@ -1144,6 +1150,14 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             )}
           </div>
         )}
+                {selectedTank && (
+        <TankModal
+          row={selectedTank}
+          moe={moeReqs.get(selectedTank.tank_id) ?? null}
+          exp={wn8ExpRef.current.get(selectedTank.tank_id)}
+          onClose={() => setSelectedTank(null)}
+        />
+      )}
       </div>
     </div>
   );
