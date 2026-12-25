@@ -10,6 +10,7 @@ import {
 } from './gunmarks';
 import type { AccountSummary, TankMoE, TankRow, TankStats } from './types';
 import TankCard from './components/TankCard';
+import StatsOverview from './components/StatsOverview';
 import { computeTankWn8, wn8Color, wn8Label } from './wn8';
 import { loadSession, saveSession, clearSession, sessionDeltas, type SessionSnapshot } from './session';
 import { ROMAN, TYPE_LABELS, fmtNum } from './utils';
@@ -621,6 +622,7 @@ export default function App() {
             </div>
 
             {/* üldstatistika kaardid */}
+            <StatsOverview rows={rows} />
             {summary && (
               <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
