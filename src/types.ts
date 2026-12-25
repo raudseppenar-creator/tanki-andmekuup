@@ -58,3 +58,10 @@ export type AccountSummary = {
   avgDamage: number;
   wn8: number | null;
 };
+// RawStatsEnvelope -> all:
+max_damage: number;
+max_frags: number;
+
+// fetchPlayerStats -> return:
+maxDamage: r.all.max_damage ?? 0,
+maxFrags: r.all.max_frags ?? 0,
