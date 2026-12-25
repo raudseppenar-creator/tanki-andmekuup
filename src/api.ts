@@ -68,7 +68,6 @@ max_frags: number;
 export async function fetchPlayerStats(accountId: number): Promise<TankStats[]> {
   const data = await fetchWg<Record<string, RawStatsEnvelope[] | null>>('/wot/tanks/stats/', {
     account_id: String(accountId),
-    fields: 'tank_id,all.battles,all.wins,all.damage_dealt,all.frags,all.spotted,all.dropped_capture_points,all.radio_assisted_damage,all.track_assisted_damage,all.max_damage,all.max_frags',
   });
   const rows = data?.[String(accountId)] ?? [];
   return rows.map((r) => ({
