@@ -42,6 +42,8 @@ export default function App() {
   const [tierFilter, setTierFilter] = useState<number[]>([5, 6, 7, 8, 9, 10]);
   const ALL_TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const [typeFilter, setTypeFilter] = useState<string[]>(TYPE_ORDER);
+   const [markFilter, setMarkFilter] = useState<number | null>(null);
+ 
   const [sortKey, setSortKey] = useState<SortKey>('combined');
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -332,6 +334,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
       if (!tierFilter.includes(r.tier)) return false;
       if (!typeFilter.includes(r.type)) return false;
       if (q && !r.name.toLowerCase().includes(q)) return false;
+            if (markFilter !== null && r.marksOnGun !== markFilter) return false;
       return true;
     });
     const dir = sortAsc ? 1 : -1;
@@ -352,7 +355,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
       }
     });
     return list;
-  }, [rows, searchText, tierFilter, typeFilter, sortKey, sortAsc]);
+  }, [rows, searchText, tierFilter, typeFilter,markFilter, sortKey, sortAsc]);
 
   const toggleTier = (t: number) =>
     setTierFilter((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
@@ -787,6 +790,42 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                 </div>
               </div>
             )}
+{(() => {
+  const eligible = rows.filter((r) => r.tier >= 5);
+  const c1 = eligible.filter((r) => r.marksOnGun === 1).length;
+  const c2 = eligible.filter((r) => r.marksOnGun === 2).length;
+  const c3 = eligible.filter((r) => r.marksOnGun === 3).length;
+  const items = [
+    { level: 1, label: '1 Gunmark', count: c1 },
+    { level: 2, label: '2 Gunmarki', count: c2 },
+    { level: 3, label: '3 Gunmarki', count: c3 },
+  ];
+  return (
+    <div className="mb-4 grid grid-cols-3 gap-3">
+      {items.map((it) => {
+        const active = markFilter === it.level;
+        return (
+          <button
+            key={it.level}
+            onClick={() => setMarkFilter(active ? null : it.level)}
+            className={`rounded-xl border p-3 text-center transition-all ${
+              active
+                ? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400/50'
+                : 'border-stone-800 bg-stone-900/70 hover:border-amber-500/50'
+            }`}
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">
+              {it.label}
+            </p>
+            <p className="mt-1 font-cinzel text-xl font-bold text-amber-300">
+              {it.count} <span className="text-sm font-normal text-stone-500">/ {eligible.length}</span>
+            </p>
+          </button>
+        );
+      })}
+    </div>
+  );
+})()}
 
             {/* filtririba */}
             <div className="mb-6 rounded-xl border border-stone-800 bg-stone-900/60 p-3">
