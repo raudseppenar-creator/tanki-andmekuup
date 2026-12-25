@@ -48,8 +48,10 @@ export async function findPlayer(nickname: string): Promise<PlayerSearchResult |
   return players.find((p) => p.nickname.toLowerCase() === lower) ?? players[0] ?? null;
 }
 
-type RawStatsEnvelope = {
+ type RawStatsEnvelope = {
   tank_id: number;
+  max_damage?: number;
+  max_frags?: number;
   all: {
     battles: number;
     wins: number;
@@ -81,8 +83,8 @@ export async function fetchPlayerStats(accountId: number): Promise<TankStats[]> 
     damage_assisted_radio: r.all.radio_assisted_damage,
     damage_assisted_track: r.all.track_assisted_damage,
     marksOnGun: 0,
-    maxDamage: r.all.max_damage ?? 0,
-maxFrags: r.all.max_frags ?? 0,
+    maxDamage: r.max_damage ?? 0,
+maxFrags: r.max_frags ?? 0,
 
   }));
 }
