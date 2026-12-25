@@ -128,8 +128,8 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
       render: (s) =>
         s.wn8 !== null ? (
           <span
-            className="inline-block rounded px-2 py-0.5 text-xs font-bold text-white"
-            style={{ backgroundColor: wn8Color(s.wn8) }}
+                      <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${wn8Color(s.wn8)}`}>
+            
           >
             {s.wn8}
           </span>
