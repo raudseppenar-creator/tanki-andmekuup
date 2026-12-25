@@ -568,6 +568,32 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                 </p>
               </div>
             </div>
+                        {/* Sessioonis mängitud tankide kiirnimekiri */}
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-amber-500/20 pt-3 text-xs">
+              <span className="text-stone-400">Mängitud tankid:</span>
+              {rows
+                .filter((r) => (sessionInfo.deltas.get(r.tank_id)?.battles ?? 0) > 0)
+                .map((r) => {
+                  const d = sessionInfo.deltas.get(r.tank_id)!;
+                  const tankWn8 = sessionWn8ByTank.get(r.tank_id);
+                  return (
+                    <button
+                      key={r.tank_id}
+                      onClick={() => setSearchText(r.name)}
+                      className="flex items-center gap-1.5 rounded-md border border-stone-700 bg-stone-900/90 px-2.5 py-1 text-stone-200 transition-colors hover:border-amber-400 hover:text-amber-300"
+                    >
+                      <span className="font-semibold">{r.name}</span>
+                      <span className="text-stone-400">({d.battles} lahing)</span>
+                      {tankWn8 !== undefined && (
+                        <span className={`rounded px-1 font-bold ${wn8Color(tankWn8)}`}>
+                          {tankWn8}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+            </div>
+
           </div>
         )}
 
