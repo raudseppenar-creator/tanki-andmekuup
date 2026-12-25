@@ -236,7 +236,7 @@ export default function TankCard({
                 </div>
                 <div className="flex justify-between">
                   <span>Rekord fragid</span>
-                  <span className="font-semibold text-amber-300 tabular-nums">{row.maxFrags}</span>
+                  <span className="font-semibold text-amber-300 tabular-nums">{row.maxXp}</span>
                 </div>
           </div>
 
