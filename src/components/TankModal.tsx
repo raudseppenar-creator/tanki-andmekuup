@@ -43,11 +43,18 @@ export default function TankModal({ row, moe, exp, onClose }: Props) {
   const m95 = moe?.mark95 ?? 0;
   const m100 = m95 > 0 ? Math.round(m95 * 1.14) : 0;
   const baseDmg = exp?.expDamage ?? 0;
+   const targetDmgForWn8 = (targetWn8: number) => {
+    if (baseDmg <= 0) return 0;
+    const rDamageC = Math.max(0, (targetWn8 - 375) / 1190);
+    const rDamage = rDamageC + 0.22;
+    return Math.round(baseDmg * rDamage);
+  };
+
   const wn8Targets = [
-    { label: '900', dmg: Math.round(baseDmg * 0.72), cls: 'bg-yellow-500 text-stone-950' },
-    { label: '1250', dmg: Math.round(baseDmg * 0.92), cls: 'bg-emerald-500 text-stone-950' },
-    { label: '1600', dmg: Math.round(baseDmg * 1.12), cls: 'bg-sky-500 text-stone-950' },
-    { label: '2450', dmg: Math.round(baseDmg * 1.55), cls: 'bg-fuchsia-500 text-white' },
+    { label: '900', dmg: targetDmgForWn8(900), cls: 'bg-yellow-500 text-stone-950' },
+    { label: '1250', dmg: targetDmgForWn8(1250), cls: 'bg-emerald-500 text-stone-950' },
+    { label: '1600', dmg: targetDmgForWn8(1600), cls: 'bg-sky-500 text-stone-950' },
+    { label: '2450', dmg: targetDmgForWn8(2450), cls: 'bg-fuchsia-500 text-white' },
   ];
     return (
     <div
