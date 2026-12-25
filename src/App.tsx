@@ -165,10 +165,14 @@ const [autoRefresh, setAutoRefresh] = useState(true);
     async (name: string) => {
       const trimmed = name.trim();
       if (!trimmed) return;
-      setStatus('loading');
-      setRows([]);
-      setAchievements([]);
-      setSearchText('');
+            const isSamePlayer = playerName.toLowerCase() === trimmed.toLowerCase() && status === 'ok';
+      if (!isSamePlayer) {
+        setStatus('loading');
+        setRows([]);
+        setAchievements([]);
+        setSearchText('');
+      }
+
       try {
         const player = await findPlayer(trimmed);
         if (!player) {
