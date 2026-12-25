@@ -196,6 +196,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           setStatus('notFound');
           return;
         }
+         const prevAccountId = accountIdRef.current;
         accountIdRef.current = player.account_id;
         setPlayerName(player.nickname);
 
@@ -312,7 +313,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
         setAchievements(storedAchievements);
         setRows(built);
         setStatus('ok');
-        const isSameAccount = accountIdRef.current === player.account_id && currentStatsRef.current.length > 0;
+        const isSameAccount = prevAccountId === player.account_id && currentStatsRef.current.length > 0;
         if (isSameAccount) {
           const updatedLog = detectAndSaveNewBattles({
             accountId: player.account_id,
