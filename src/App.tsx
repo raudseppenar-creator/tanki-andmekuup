@@ -622,7 +622,7 @@ export default function App() {
             </div>
 
             {/* üldstatistika kaardid */}
-            <StatsOverview rows={rows} />
+           <StatsOverview rows={rows} accountId={summary?.accountId} />
             {summary && (
               <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
