@@ -17,7 +17,7 @@ export type TankStats = {
   damage_assisted_radio: number;
   damage_assisted_track: number;
   marksOnGun: number;
-  maxDamage: number;
+  maxXp: number;
   maxFrags: number;
 };
 
@@ -51,7 +51,7 @@ export type TankRow = {
   winRate: number;
   avgFrags: number;
   wn8: number | null;
-  maxDamage: number;
+  maxXp: number;
   maxFrags: number;
 };
 
