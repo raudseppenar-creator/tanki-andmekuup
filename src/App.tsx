@@ -1,0 +1,776 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Search, Filter, AlertTriangle, Loader2, Crosshair, Swords, X, History, Play, RefreshCw, RotateCcw, Timer } from 'lucide-react';
+import { findPlayer, fetchPlayerStats, fetchTankInfos, fetchTankMarks, fetchWn8Expected, fetchTankMoERequirements, type Wn8Exp } from './api';
+import { supabase, isSupabaseConfigured } from './supabase';
+import {
+  fetchAccountGunmarks,
+  saveManualThirdMark,
+  syncTankSnapshots,
+  type GunmarkAchievement,
+} from './gunmarks';
+import type { AccountSummary, TankMoE, TankRow, TankStats } from './types';
+import TankCard from './components/TankCard';
+import { computeTankWn8, wn8Color, wn8Label } from './wn8';
+import { loadSession, saveSession, clearSession, sessionDeltas, type SessionSnapshot } from './session';
+import { ROMAN, TYPE_LABELS, fmtNum } from './utils';
+
+type Status = 'idle' | 'loading' | 'notFound' | 'error' | 'private' | 'ok';
+
+const TYPE_ORDER = ['heavyTank', 'mediumTank', 'lightTank', 'AT-SPG', 'SPG'];
+
+type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate';
+
+const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+  { key: 'combined', label: 'Kombineeritud kahju' },
+  { key: 'battles', label: 'Lahingute arv' },
+  { key: 'damage', label: 'Otsene kahju' },
+  { key: 'tier', label: 'Tieri' },
+  { key: 'wn8', label: 'WN8' },
+  { key: 'winrate', label: 'Võiduprotsent' },
+];
+
+export default function App() {
+  const [nickname, setNickname] = useState('');
+  const [status, setStatus] = useState<Status>('idle');
+  const [playerName, setPlayerName] = useState('');
+  const [rows, setRows] = useState<TankRow[]>([]);
+
+  const [searchText, setSearchText] = useState('');
+  const [tierFilter, setTierFilter] = useState<number[]>([5, 6, 7, 8, 9, 10]);
+  const ALL_TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const [typeFilter, setTypeFilter] = useState<string[]>(TYPE_ORDER);
+  const [sortKey, setSortKey] = useState<SortKey>('combined');
+  const [sortAsc, setSortAsc] = useState(false);
+
+  const [targets, setTargets] = useState<Record<number, string>>({});
+  const [targetsState, setTargetsState] = useState<'idle' | 'loading' | 'saving' | 'saved' | 'error'>('idle');
+  const [recent, setRecent] = useState<{ account_id: number; nickname: string }[]>([]);
+  const [summary, setSummary] = useState<AccountSummary | null>(null);
+  const [moeReqs, setMoeReqs] = useState<Map<number, TankMoE>>(new Map());
+  const [moeState, setMoeState] = useState<'ok' | 'unavailable'>('ok');
+  const [session, setSession] = useState<SessionSnapshot | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [achievements, setAchievements] = useState<GunmarkAchievement[]>([]);
+
+  const currentStatsRef = useRef<TankStats[]>([]);
+  const wn8ExpRef = useRef<Map<number, Wn8Exp>>(new Map());
+
+  const loadRecent = useCallback(async () => {
+    if (!supabase) return;
+    const { data } = await supabase
+      .from('saved_players')
+      .select('account_id, nickname')
+      .order('last_searched_at', { ascending: false })
+      .limit(5);
+    setRecent((data ?? []) as { account_id: number; nickname: string }[]);
+  }, []);
+
+  useEffect(() => {
+    loadRecent();
+  }, [loadRecent]);
+
+  const saveTarget = useCallback(
+    async (accountId: number, tankId: number, value: string) => {
+      const n = parseFloat(value.replace(',', '.'));
+      if (!supabase || !Number.isFinite(n) || n <= 0) return;
+      setTargetsState('saving');
+      const { error } = await supabase
+        .from('tank_targets')
+        .upsert(
+          { account_id: accountId, tank_id: tankId, required_combined_damage: n },
+          { onConflict: 'account_id,tank_id' }
+        );
+      setTargetsState(error ? 'error' : 'saved');
+      if (!error) setTimeout(() => setTargetsState((s) => (s === 'saved' ? 'idle' : s)), 1500);
+    },
+    []
+  );
+
+  const onTargetChange = useCallback(
+    (tankId: number, value: string) => {
+      setTargets((prev) => ({ ...prev, [tankId]: value }));
+      if (!accountIdRef.current) return;
+      const n = parseFloat(value.replace(',', '.'));
+      if (Number.isFinite(n) && n > 0) void saveTarget(accountIdRef.current, tankId, value);
+    },
+    [saveTarget]
+  );
+
+  const accountIdRef = useRef<number | null>(null);
+
+  const saveThirdMark = useCallback(
+    async (input: {
+      tankId: number;
+      tankName: string;
+      achievedAt: string;
+      battles: number;
+      previousBattles: number | null;
+    }) => {
+      const accountId = accountIdRef.current;
+      if (!accountId) return { ok: false as const, message: 'Mängijat pole valitud.' };
+      const existingSecond =
+        achievements.find((a) => a.tank_id === input.tankId && a.mark_level === 2) ?? null;
+      const result = await saveManualThirdMark({
+        accountId,
+        tankId: input.tankId,
+        tankName: input.tankName,
+        achievedAt: input.achievedAt,
+        battles: input.battles,
+        previousBattles: input.previousBattles,
+        existingSecond,
+      });
+      if (!result.ok) return result;
+
+      const replaceSecond =
+        input.previousBattles !== null &&
+        input.previousBattles !== existingSecond?.battles_at_achievement;
+
+      setAchievements((prev) => {
+        const next = prev.filter((a) => {
+          if (a.tank_id !== input.tankId) return true;
+          if (a.mark_level === 3) return false;
+          if (replaceSecond && a.mark_level === 2) return false;
+          return true;
+        });
+        next.push({
+          tank_id: input.tankId,
+          tank_name: input.tankName,
+          mark_level: 3,
+          battles_at_achievement: input.battles,
+          achieved_at: input.achievedAt,
+          is_manual: true,
+        });
+        if (replaceSecond && input.previousBattles !== null) {
+          next.push({
+            tank_id: input.tankId,
+            tank_name: input.tankName,
+            mark_level: 2,
+            battles_at_achievement: input.previousBattles,
+            achieved_at: existingSecond?.achieved_at ?? input.achievedAt,
+            is_manual: true,
+          });
+        }
+        return next;
+      });
+      return { ok: true as const };
+    },
+    [achievements]
+  );
+
+  const doSearch = useCallback(
+    async (name: string) => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      setStatus('loading');
+      setRows([]);
+      setAchievements([]);
+      setSearchText('');
+      try {
+        const player = await findPlayer(trimmed);
+        if (!player) {
+          setStatus('notFound');
+          return;
+        }
+        accountIdRef.current = player.account_id;
+        setPlayerName(player.nickname);
+
+        const [stats, marks, savedTargets] = await Promise.all([
+          fetchPlayerStats(player.account_id),
+          fetchTankMarks(player.account_id),
+          supabase
+            ? supabase
+                .from('tank_targets')
+                .select('tank_id, required_combined_damage')
+                .eq('account_id', player.account_id)
+            : Promise.resolve({ data: null, error: null }),
+        ]);
+
+        if (!stats.length) {
+          setStatus('private');
+          return;
+        }
+
+        const [infos, wn8exp] = await Promise.all([
+          fetchTankInfos(stats.map((s) => s.tank_id)),
+          fetchWn8Expected().catch(() => new Map<number, Wn8Exp>()),
+        ]);
+        wn8ExpRef.current = wn8exp;
+
+        fetchTankMoERequirements()
+          .then((m) => {
+            setMoeReqs(m);
+            setMoeState('ok');
+          })
+          .catch(() => setMoeState('unavailable'));
+
+        const initialTargets: Record<number, string> = {};
+        for (const t of (savedTargets.data ?? []) as { tank_id: number; required_combined_damage: string | number }[]) {
+          initialTargets[t.tank_id] = String(t.required_combined_damage);
+        }
+        setTargets(initialTargets);
+
+        const built: TankRow[] = stats.map((s: TankStats) => {
+          const info = infos.get(s.tank_id);
+          const b = s.battles || 1;
+          const direct = s.damage_dealt / b;
+          const spotting = s.damage_assisted_radio / b;
+          const tracking = s.damage_assisted_track / b;
+          return {
+            tank_id: s.tank_id,
+            name: info?.name ?? `Tank ${s.tank_id}`,
+            tier: info?.tier ?? 0,
+            type: info?.type ?? '',
+            image: info?.image ?? null,
+            battles: s.battles,
+            marksOnGun: marks.get(s.tank_id) ?? 0,
+            avgDirectDamage: direct,
+            avgSpottingAssist: spotting,
+            avgTrackAssist: tracking,
+            combinedDamage: direct + Math.max(spotting, tracking),
+            wins: s.wins,
+            winRate: (s.wins / b) * 100,
+            avgFrags: s.frags / b,
+            wn8: computeTankWn8(s, wn8exp.get(s.tank_id)),
+          };
+        });
+
+        const totalBattles = built.reduce((acc, r) => acc + r.battles, 0);
+        const totalWins = built.reduce((acc, r) => acc + r.wins, 0);
+        const totalDamage = built.reduce((acc, r) => acc + r.avgDirectDamage * r.battles, 0);
+        const wn8Values = built.filter((r) => r.wn8 !== null);
+        const accountWn8 =
+          wn8Values.length > 0
+            ? wn8Values.reduce((acc, r) => acc + (r.wn8 as number) * r.battles, 0) /
+              wn8Values.reduce((acc, r) => acc + r.battles, 0)
+            : null;
+        setSummary({
+          battles: totalBattles,
+          wins: totalWins,
+          winRate: (totalWins / Math.max(1, totalBattles)) * 100,
+          avgDamage: totalDamage / Math.max(1, totalBattles),
+          wn8: accountWn8 === null ? null : Math.round(accountWn8),
+        });
+
+        let storedAchievements: GunmarkAchievement[] = [];
+        if (supabase) {
+          try {
+            const existing = await fetchAccountGunmarks(player.account_id);
+            const fresh = await syncTankSnapshots({
+              accountId: player.account_id,
+              previous: existing.history,
+              tanks: stats.map((s) => {
+                const info = infos.get(s.tank_id);
+                return {
+                  tank_id: s.tank_id,
+                  tank_name: info?.name ?? `Tank ${s.tank_id}`,
+                  battles: s.battles,
+                  marks_on_gun: marks.get(s.tank_id) ?? 0,
+                  damage_dealt: s.damage_dealt,
+                  assisted_damage: s.damage_assisted_radio + s.damage_assisted_track,
+                };
+              }),
+            });
+            const known = new Set(existing.achievements.map((a) => `${a.tank_id}:${a.mark_level}`));
+            storedAchievements = [
+              ...existing.achievements,
+              ...fresh.filter((a) => !known.has(`${a.tank_id}:${a.mark_level}`)),
+            ];
+          } catch (err) {
+            console.error(err);
+          }
+        }
+
+        setAchievements(storedAchievements);
+        setRows(built);
+        setStatus('ok');
+
+        currentStatsRef.current = stats;
+        setSession(loadSession(player.account_id));
+
+        if (supabase) {
+          void supabase
+            .from('saved_players')
+            .upsert(
+              { account_id: player.account_id, nickname: player.nickname, last_searched_at: new Date().toISOString() },
+              { onConflict: 'account_id' }
+            )
+            .then(() => loadRecent());
+        }
+      } catch (e) {
+        console.error(e);
+        setStatus('error');
+      }
+    },
+    [loadRecent]
+  );
+
+  const filtered = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    const list = rows.filter((r) => {
+      if (!tierFilter.includes(r.tier)) return false;
+      if (!typeFilter.includes(r.type)) return false;
+      if (q && !r.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const dir = sortAsc ? 1 : -1;
+    list.sort((a, b) => {
+      switch (sortKey) {
+        case 'battles':
+          return (a.battles - b.battles) * dir;
+        case 'combined':
+          return (a.combinedDamage - b.combinedDamage) * dir;
+        case 'damage':
+          return (a.avgDirectDamage - b.avgDirectDamage) * dir;
+        case 'tier':
+          return (a.tier - b.tier || a.name.localeCompare(b.name)) * dir;
+        case 'wn8':
+          return ((a.wn8 ?? -1) - (b.wn8 ?? -1)) * dir;
+        case 'winrate':
+          return (a.winRate - b.winRate) * dir;
+      }
+    });
+    return list;
+  }, [rows, searchText, tierFilter, typeFilter, sortKey, sortAsc]);
+
+  const toggleTier = (t: number) =>
+    setTierFilter((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
+  const toggleType = (t: string) =>
+    setTypeFilter((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
+
+  const startSession = useCallback(() => {
+    const id = accountIdRef.current;
+    if (!id || currentStatsRef.current.length === 0) return;
+    setSession(saveSession(id, playerName, currentStatsRef.current));
+  }, [playerName]);
+
+  const resetSession = useCallback(() => {
+    clearSession();
+    const id = accountIdRef.current;
+    if (id && currentStatsRef.current.length > 0) {
+      setSession(saveSession(id, playerName, currentStatsRef.current));
+    } else {
+      setSession(null);
+    }
+  }, [playerName]);
+
+  const refreshData = useCallback(async () => {
+    const id = accountIdRef.current;
+    if (!id || refreshing) return;
+    setRefreshing(true);
+    try {
+      await doSearch(playerName);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [playerName, refreshing, doSearch]);
+
+  const sessionInfo = useMemo(() => {
+    if (!session || rows.length === 0 || currentStatsRef.current.length === 0) return null;
+    const deltas = sessionDeltas(session, currentStatsRef.current);
+    let battles = 0;
+    let wins = 0;
+    let damage = 0;
+    for (const d of deltas.values()) {
+      battles += d.battles;
+      wins += d.wins;
+      damage += d.damage;
+    }
+    if (battles <= 0)
+      return { deltas, battles: 0, wins: 0, winRate: 0, avgDamage: 0, wn8: null as number | null };
+    return {
+      deltas,
+      battles,
+      wins,
+      winRate: (wins / battles) * 100,
+      avgDamage: damage / battles,
+      wn8: null as number | null,
+    };
+  }, [session, rows]);
+
+  const sessionCombinedByTank = useMemo(() => {
+    if (!sessionInfo) return new Map<number, number>();
+    const m = new Map<number, number>();
+    for (const [tankId, d] of sessionInfo.deltas) {
+      m.set(tankId, d.damage / d.battles + Math.max(d.spotting, d.tracking) / d.battles);
+    }
+    return m;
+  }, [sessionInfo]);
+
+  const sessionWn8ByTank = useMemo(() => {
+    if (!session || currentStatsRef.current.length === 0) return new Map<number, number>();
+    const deltas = sessionDeltas(session, currentStatsRef.current);
+    const m = new Map<number, number>();
+    for (const [tankId, d] of deltas) {
+      const sOnly: TankStats = {
+        tank_id: tankId,
+        battles: d.battles,
+        wins: d.wins,
+        damage_dealt: d.damage,
+        frags: d.frags,
+        spotted: d.spotted,
+        dropped_capture_points: d.defence,
+        damage_assisted_radio: d.spotting,
+        damage_assisted_track: d.tracking,
+        marksOnGun: 0,
+      };
+      const w = computeTankWn8(sOnly, wn8ExpRef.current.get(tankId));
+      if (w !== null) m.set(tankId, w);
+    }
+    return m;
+  }, [session, rows]);
+
+  const sessionWn8Total = useMemo(() => {
+    if (!sessionInfo || sessionInfo.battles <= 0) return null;
+    let weighted = 0;
+    let total = 0;
+    for (const [tankId, d] of sessionInfo.deltas) {
+      const w = sessionWn8ByTank.get(tankId);
+      if (w !== undefined) {
+        weighted += w * d.battles;
+        total += d.battles;
+      }
+    }
+    return total > 0 ? Math.round(weighted / total) : null;
+  }, [sessionInfo, sessionWn8ByTank]);
+
+  return (
+    <div className="min-h-screen bg-stone-950 text-stone-200">
+      {/* taust */}
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(87,83,44,0.25),transparent_60%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:48px_48px]" />
+      </div>
+
+      <div className="relative mx-auto max-w-7xl px-4 py-10">
+        {/* päis */}
+        <header className="mb-8 text-center">
+          <div className="mb-2 flex items-center justify-center gap-3">
+            <Crosshair className="h-8 w-8 text-amber-400" />
+            <h1 className="font-cinzel text-4xl font-bold tracking-wide text-amber-300">
+              Tanki Andmekuup
+            </h1>
+          </div>
+          <p className="text-sm text-stone-400">
+            World of Tanks EU statistika ja Gunmarki jälgimine
+          </p>
+        </header>
+
+        {/* otsing */}
+        <form
+          className="mx-auto mb-4 flex max-w-xl items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void doSearch(nickname);
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500" />
+            <input
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              placeholder="Sisesta mängija hüüdnimi…"
+              className="w-full rounded-lg border border-stone-700 bg-stone-900/80 py-3 pl-11 pr-4 text-stone-100 placeholder-stone-500 outline-none transition-colors focus:border-amber-500/70 focus:ring-1 focus:ring-amber-500/40"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={status === 'loading' || !nickname.trim()}
+            className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-600 to-amber-500 px-6 py-3 font-semibold text-stone-950 transition-all hover:brightness-110 disabled:opacity-50"
+          >
+            {status === 'loading' ? <Loader2 className="h-5 w-5 animate-spin" /> : <Swords className="h-5 w-5" />}
+            Otsi
+          </button>
+        </form>
+
+        {/* sessiooni juhtnupud */}
+        {status === 'ok' && (
+          <div className="mx-auto mb-6 flex max-w-3xl flex-wrap items-center justify-center gap-3">
+            {!session ? (
+              <button
+                onClick={startSession}
+                className="flex items-center gap-2 rounded-lg border border-emerald-600/60 bg-emerald-950/40 px-4 py-2 text-sm font-semibold text-emerald-300 transition-all hover:border-emerald-400 hover:bg-emerald-900/40"
+              >
+                <Play className="h-4 w-4" />
+                Alusta uut sessiooni
+              </button>
+            ) : (
+              <>
+                <span className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-950/30 px-4 py-2 text-sm text-amber-200">
+                  <Timer className="h-4 w-4" />
+                  Sessioon alates{' '}
+                  {new Date(session.startedAt).toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' })}
+                </span>
+                <button
+                  onClick={resetSession}
+                  className="flex items-center gap-2 rounded-lg border border-stone-600/60 bg-stone-800/70 px-4 py-2 text-sm font-semibold text-stone-300 transition-all hover:border-rose-500/60 hover:text-rose-300"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Lähtesta sessioon
+                </button>
+              </>
+            )}
+            <button
+              onClick={() => void refreshData()}
+              disabled={refreshing}
+              className="flex items-center gap-2 rounded-lg border border-stone-600/60 bg-stone-800/70 px-4 py-2 text-sm font-semibold text-stone-300 transition-all hover:border-amber-500/60 hover:text-amber-300 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+              Värskenda andmeid
+            </button>
+          </div>
+        )}
+
+        {/* sessiooni üldstatistika */}
+        {status === 'ok' && sessionInfo && sessionInfo.battles > 0 && (
+          <div className="mx-auto mb-6 max-w-3xl rounded-xl border border-amber-500/30 bg-amber-950/10 p-4">
+            <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wider text-amber-300">
+              Tänase sessiooni tulemused
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                <p className="text-[11px] uppercase tracking-wider text-stone-400">Lahingud</p>
+                <p className="font-cinzel text-xl font-bold text-stone-100">+{sessionInfo.battles}</p>
+              </div>
+              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                <p className="text-[11px] uppercase tracking-wider text-stone-400">Võiduprotsent</p>
+                <p className="font-cinzel text-xl font-bold text-emerald-400">{sessionInfo.winRate.toFixed(0)}%</p>
+              </div>
+              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                <p className="text-[11px] uppercase tracking-wider text-stone-400">Keskmine kahju</p>
+                <p className="font-cinzel text-xl font-bold text-amber-300">{fmtNum(sessionInfo.avgDamage)}</p>
+              </div>
+              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                <p className="text-[11px] uppercase tracking-wider text-stone-400">WN8</p>
+                <p className={`inline-block rounded px-2 font-cinzel text-xl font-bold ${wn8Color(sessionWn8Total)}`}>
+                  {sessionWn8Total ?? '—'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* viimased */}
+        {recent.length > 0 && status === 'idle' && (
+          <div className="mx-auto mb-6 flex max-w-xl flex-wrap items-center justify-center gap-2 text-sm">
+            <History className="h-4 w-4 text-stone-500" />
+            <span className="text-stone-500">Viimati otsitud:</span>
+            {recent.map((p) => (
+              <button
+                key={p.account_id}
+                onClick={() => {
+                  setNickname(p.nickname);
+                  void doSearch(p.nickname);
+                }}
+                className="rounded-full border border-stone-700 bg-stone-900/70 px-3 py-1 text-stone-300 transition-colors hover:border-amber-500/60 hover:text-amber-300"
+              >
+                {p.nickname}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* veateated */}
+        {status === 'notFound' && (
+          <div className="mx-auto mb-6 max-w-xl rounded-lg border border-amber-500/40 bg-amber-950/40 p-4 text-center text-amber-200">
+            Mängijat nimega "{nickname}" ei leitud. Kontrolli õigekirja ja proovi uuesti.
+          </div>
+        )}
+        {status === 'private' && (
+          <div className="mx-auto mb-6 max-w-xl rounded-lg border border-stone-600/60 bg-stone-800/60 p-4 text-center text-stone-300">
+            Selle mängija statistika on privaatne (peidetud Wargaming'i portaalis).
+          </div>
+        )}
+        {status === 'error' && (
+          <div className="mx-auto mb-6 max-w-xl rounded-lg border border-rose-500/40 bg-rose-950/40 p-4 text-center text-rose-200">
+            Andmete laadimine ebaõnnestus. Palun proovi mõne hetke pärast uuesti.
+          </div>
+        )}
+
+        {/* tulemused */}
+        {status === 'ok' && (
+          <>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-cinzel text-2xl font-bold text-stone-100">
+                {playerName}
+                <span className="ml-2 text-sm font-normal text-stone-400">
+                  {filtered.length} / {rows.length} tanki
+                </span>
+              </h2>              <div className="flex items-center gap-2 text-sm">
+                <label htmlFor="sort" className="text-stone-400">
+                  Järjesta:
+                </label>
+                <select
+                  id="sort"
+                  value={sortKey}
+                  onChange={(e) => setSortKey(e.target.value as SortKey)}
+                  className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1.5 text-stone-200 outline-none focus:border-amber-500/70"
+                >
+                  {SORT_OPTIONS.map((o) => (
+                    <option key={o.key} value={o.key}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  onClick={() => setSortAsc((v) => !v)}
+                  className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1.5 text-stone-300 transition-colors hover:border-amber-500/60 hover:text-amber-300"
+                >
+                  {sortAsc ? '↑ Kasvav' : '↓ Kahanev'}
+                </button>
+              </div>
+            </div>
+
+            {/* üldstatistika kaardid */}
+            {summary && (
+              <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
+                  <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Üldine WN8</p>
+                  <p className={`mt-1 inline-block rounded-lg px-3 py-1 font-cinzel text-2xl font-bold ${wn8Color(summary.wn8)}`}>
+                    {summary.wn8 ?? '—'}
+                  </p>
+                  <p className="mt-1 text-xs text-stone-500">{wn8Label(summary.wn8)}</p>
+                </div>
+                <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
+                  <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Võiduprotsent</p>
+                  <p className="mt-1 font-cinzel text-2xl font-bold text-emerald-400">
+                    {summary.winRate.toFixed(1)}%
+                  </p>
+                  <p className="mt-1 text-xs text-stone-500">{fmtNum(summary.wins)} võitu</p>
+                </div>
+                <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
+                  <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Lahinguid</p>
+                  <p className="mt-1 font-cinzel text-2xl font-bold text-stone-100">{fmtNum(summary.battles)}</p>
+                  <p className="mt-1 text-xs text-stone-500">kõikidel tankidel</p>
+                </div>
+                <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
+                  <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Keskmine kahju</p>
+                  <p className="mt-1 font-cinzel text-2xl font-bold text-amber-300">
+                    {fmtNum(summary.avgDamage)}
+                  </p>
+                  <p className="mt-1 text-xs text-stone-500">otsest kahju lahingu kohta</p>
+                </div>
+              </div>
+            )}
+
+            {/* filtririba */}
+            <div className="mb-6 rounded-xl border border-stone-800 bg-stone-900/60 p-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="flex items-center gap-2">
+                  <Filter className="h-4 w-4 text-amber-400" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">Tase</span>
+                  {ALL_TIERS.map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => toggleTier(t)}
+                      className={`rounded-md px-2 py-1 text-xs font-bold transition-all ${
+                        tierFilter.includes(t)
+                          ? 'bg-amber-500/90 text-stone-950'
+                          : 'bg-stone-800 text-stone-400 hover:bg-stone-700'
+                      }`}
+                    >
+                      {ROMAN[t - 1]}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setTierFilter([...ALL_TIERS])}
+                    className="rounded-md bg-stone-800 px-2 py-1 text-xs text-stone-400 transition-colors hover:bg-stone-700"
+                  >
+                    Kõik
+                  </button>
+                </div>
+                <div className="hidden h-5 w-px bg-stone-700 sm:block" />
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">Tüüp</span>
+                  {TYPE_ORDER.map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => toggleType(t)}
+                      className={`rounded-md px-2 py-1 text-xs font-semibold transition-all ${
+                        typeFilter.includes(t)
+                          ? 'bg-olive-600 text-stone-50'
+                          : 'bg-stone-800 text-stone-400 hover:bg-stone-700'
+                      }`}
+                    >
+                      {TYPE_LABELS[t]}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative ml-auto">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500" />
+                  <input
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    placeholder="Otsi tanki…"
+                    className="w-40 rounded-md border border-stone-700 bg-stone-800/80 py-1.5 pl-8 pr-8 text-sm text-stone-100 placeholder-stone-500 outline-none focus:border-amber-500/70"
+                  />
+                  {searchText && (
+                    <button
+                      onClick={() => setSearchText('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* tankide kaardid */}
+            {filtered.length === 0 ? (
+              <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-10 text-center text-stone-400">
+                Ühtegi tanki ei vasta otsingule ja filtritele.
+              </div>
+            ) : (
+              <div className="grid gap-4 lg:grid-cols-2">
+                {filtered.map((row) => {
+                  const sessBattles = sessionInfo?.deltas.get(row.tank_id)?.battles ?? 0;
+                  const sessCombined = sessionCombinedByTank.get(row.tank_id) ?? null;
+                  const sessWn8 = sessionWn8ByTank.get(row.tank_id) ?? null;
+                  const targetNum = parseFloat((targets[row.tank_id] ?? '').replace(',', '.'));
+                  const targetVal = Number.isFinite(targetNum) && targetNum > 0 ? targetNum : null;
+                  return (
+                    <TankCard
+                      key={row.tank_id}
+                      row={row}
+                      target={targets[row.tank_id] ?? ''}
+                      onTargetChange={onTargetChange}
+                      targetsState={targetsState}
+                      moe={moeReqs.get(row.tank_id) ?? null}
+                      moeState={moeState}
+                      sessionBattles={sessBattles > 0 ? sessBattles : null}
+                      sessionCombined={sessCombined}
+                      sessionWn8={sessWn8}
+                      sessionTarget={targetVal}
+                      achievements={achievements.filter((a) => a.tank_id === row.tank_id)}
+                      onSaveThirdMark={saveThirdMark}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
+
+        {status === 'idle' && (
+          <div className="mx-auto mt-10 max-w-xl text-center text-sm text-stone-500">
+            <p>
+              Sisesta mängija hüüdnimi, et näha tankide statistikat ja Gunmark'e (Marks of Excellence).
+            </p>
+            {isSupabaseConfigured ? (
+              <p className="mt-2 text-xs">
+                Sihtarvud ja Gunmarkide ajalugu salvestatakse andmebaasi – naastes näed oma eelmisi eesmärke.
+              </p>
+            ) : (
+              <>
+                <p className="mt-2 text-xs">
+                  Andmebaas pole ühendatud – sihtarvud kestvad ainult sessiooni jooksul.
+                </p>
+                <AlertTriangle className="mx-auto mt-3 h-6 w-6 text-amber-500/60" />
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,135 @@
+import { WG_APP_ID, WG_BASE, type PlayerSearchResult, type TankInfo, type TankMoE, type TankStats } from './types';
+
+const WN8_EXP_URL = 'https://static.modxvm.com/wn8-data-exp/json/wg/wn8exp.json';
+
+export type Wn8Exp = {
+  expDef: number;
+  expFrag: number;
+  expSpot: number;
+  expDamage: number;
+  expWinRate: number;
+};
+
+async function fetchWg<T>(path: string, params: Record<string, string>): Promise<T> {
+  const url = new URL(path, WG_BASE);
+  url.searchParams.set('application_id', WG_APP_ID);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  const res = await fetch(url.toString());
+  if (!res.ok) throw new Error('NETWORK');
+  const json = await res.json();
+  if (json.status !== 'ok') throw new Error('API');
+  return json.data as T;
+}
+
+export async function fetchWn8Expected(): Promise<Map<number, Wn8Exp>> {
+  const res = await fetch(WN8_EXP_URL);
+  if (!res.ok) throw new Error('NETWORK');
+  const json = await res.json();
+  const map = new Map<number, Wn8Exp>();
+  for (const row of json.data ?? []) {
+    map.set(Number(row.IDNum), {
+      expDef: row.expDef,
+      expFrag: row.expFrag,
+      expSpot: row.expSpot,
+      expDamage: row.expDamage,
+      expWinRate: row.expWinRate,
+    });
+  }
+  return map;
+}
+
+export async function findPlayer(nickname: string): Promise<PlayerSearchResult | null> {
+  const data = await fetchWg<PlayerSearchResult[] | null>('/wot/account/list/', {
+    search: nickname,
+    limit: '10',
+  });
+  const players = data ?? [];
+  const lower = nickname.trim().toLowerCase();
+  return players.find((p) => p.nickname.toLowerCase() === lower) ?? players[0] ?? null;
+}
+
+type RawStatsEnvelope = {
+  tank_id: number;
+  all: {
+    battles: number;
+    wins: number;
+    damage_dealt: number;
+    frags: number;
+    spotted: number;
+    dropped_capture_points: number;
+    radio_assisted_damage: number;
+    track_assisted_damage: number;
+  };
+};
+
+export async function fetchPlayerStats(accountId: number): Promise<TankStats[]> {
+  const data = await fetchWg<Record<string, RawStatsEnvelope[] | null>>('/wot/tanks/stats/', {
+    account_id: String(accountId),
+  });
+  const rows = data?.[String(accountId)] ?? [];
+  return rows.map((r) => ({
+    tank_id: r.tank_id,
+    battles: r.all.battles,
+    wins: r.all.wins,
+    damage_dealt: r.all.damage_dealt,
+    frags: r.all.frags,
+    spotted: r.all.spotted,
+    dropped_capture_points: r.all.dropped_capture_points,
+    damage_assisted_radio: r.all.radio_assisted_damage,
+    damage_assisted_track: r.all.track_assisted_damage,
+    marksOnGun: 0,
+  }));
+}
+
+export async function fetchTankMarks(accountId: number): Promise<Map<number, number>> {
+  const data = await fetchWg<
+    Record<string, { tank_id: number; achievements: { marksOnGun?: number } | null }[] | null>
+  >('/wot/tanks/achievements/', { account_id: String(accountId) });
+  const rows = data?.[String(accountId)] ?? [];
+  const map = new Map<number, number>();
+  for (const r of rows) {
+    map.set(r.tank_id, r.achievements?.marksOnGun ?? 0);
+  }
+  return map;
+}
+
+export async function fetchTankMoERequirements(): Promise<Map<number, TankMoE>> {
+  const res = await fetch('https://poliroid.me/gunmarks/api/eu/vehicles/65,85,95');
+  if (!res.ok) throw new Error('NETWORK');
+  const json = await res.json();
+  const map = new Map<number, TankMoE>();
+  for (const row of json.data ?? []) {
+    if (!row?.marks) continue;
+    map.set(Number(row.id), {
+      mark65: Number(row.marks['65'] ?? 0),
+      mark85: Number(row.marks['85'] ?? 0),
+      mark95: Number(row.marks['95'] ?? 0),
+    });
+  }
+  return map;
+}
+
+export async function fetchTankInfos(tankIds: number[]): Promise<Map<number, TankInfo>> {
+  const map = new Map<number, TankInfo>();
+  const chunkSize = 100;
+  for (let i = 0; i < tankIds.length; i += chunkSize) {
+    const chunk = tankIds.slice(i, i + chunkSize);
+    const data = await fetchWg<
+      Record<string, { name?: string; tier?: number; type?: string; images?: { big_icon?: string } } | null>
+    >('/wot/encyclopedia/vehicles/', {
+      tank_id: chunk.join(','),
+      fields: 'tank_id,name,tier,type,images.big_icon',
+    });
+    for (const [id, info] of Object.entries(data ?? {})) {
+      if (!info) continue;
+      map.set(Number(id), {
+        tank_id: Number(id),
+        name: info.name ?? '',
+        tier: info.tier ?? 0,
+        type: info.type ?? '',
+        image: info.images?.big_icon ?? null,
+      });
+    }
+  }
+  return map;
+}
