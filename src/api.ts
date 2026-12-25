@@ -81,6 +81,9 @@ export async function fetchPlayerStats(accountId: number): Promise<TankStats[]> 
     damage_assisted_radio: r.all.radio_assisted_damage,
     damage_assisted_track: r.all.track_assisted_damage,
     marksOnGun: 0,
+    maxDamage: r.all.max_damage ?? 0,
+maxFrags: r.all.max_frags ?? 0,
+
   }));
 }
 
