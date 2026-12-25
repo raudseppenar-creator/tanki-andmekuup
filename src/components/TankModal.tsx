@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchVehicleGunInfo, type Wn8Exp } from '../api';
 import type { TankMoE, TankRow } from '../types';
-import { fmtNum, NATION_LABELS, ROMAN } from '../utils';
+import { fmtNum, ROMAN } from '../utils';
 import { wn8Color, wn8Label } from '../wn8';
 
 type Props = {
@@ -10,7 +10,19 @@ type Props = {
   exp?: Wn8Exp;
   onClose: () => void;
 };
-
+const NATION_NAMES: Record<string, string> = {
+  ussr: 'NSVL',
+  germany: 'Saksamaa',
+  usa: 'USA',
+  france: 'Prantsusmaa',
+  uk: 'Suurbritannia',
+  czech: 'Tšehhi',
+  japan: 'Jaapan',
+  china: 'Hiina',
+  poland: 'Poola',
+  sweden: 'Rootsi',
+  italy: 'Itaalia',
+};
 export default function TankModal({ row, moe, exp, onClose }: Props) {
   const [gun, setGun] = useState<{ gunName: string; alphaDamage: number } | null>(null);
 
@@ -58,7 +70,7 @@ export default function TankModal({ row, moe, exp, onClose }: Props) {
                 <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
                   Tase {ROMAN[row.tier - 1]}
                 </span>
-                <span className="text-xs text-stone-400">{NATION_LABELS[row.nation] ?? row.nation}</span>
+                <span className="text-xs text-stone-400">{NATION_NAMES[row.nation] ?? row.nation}</span>
                 {row.marksOnGun > 0 && (
                   <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
                     {'★'.repeat(row.marksOnGun)} {row.marksOnGun}/3 GM
