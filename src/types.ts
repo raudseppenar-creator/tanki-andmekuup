@@ -1,5 +1,5 @@
 export const WG_APP_ID = '18fccdfa804ff697aa85bb8d78f8109b';
-export const WG_BASE = 'https://worldoftanks.eu';
+export const WG_BASE = 'https://api.worldoftanks.eu';
 
 export type PlayerSearchResult = {
   account_id: number;
