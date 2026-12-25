@@ -781,12 +781,55 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             {summary && (
               <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
-                  <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Üldine WN8</p>
-                  <p className={`mt-1 inline-block rounded-lg px-3 py-1 font-cinzel text-2xl font-bold ${wn8Color(summary.wn8)}`}>
-                    {summary.wn8 ?? '—'}
-                  </p>
-                  <p className="mt-1 text-xs text-stone-500">{wn8Label(summary.wn8)}</p>
-                </div>
+  <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Üldine WN8</p>
+  <p className={`mt-1 inline-block rounded-lg px-3 py-1 font-cinzel text-2xl font-bold ${wn8Color(summary.wn8)}`}>
+    {summary.wn8 ?? '—'}
+  </p>
+  <p className="mt-1 text-xs text-stone-400">{wn8Label(summary.wn8)}</p>
+  {summary.wn8 !== null && (() => {
+    const w = summary.wn8;
+    const steps = [
+      { min: 0, max: 300, color: 'bg-red-500', nextLabel: 'Alla keskmise' },
+      { min: 300, max: 600, color: 'bg-orange-500', nextLabel: 'Keskmine' },
+      { min: 600, max: 900, color: 'bg-yellow-400', nextLabel: 'Üle keskmise' },
+      { min: 900, max: 1250, color: 'bg-lime-400', nextLabel: 'Hea' },
+      { min: 1250, max: 1600, color: 'bg-emerald-400', nextLabel: 'Väga hea' },
+      { min: 1600, max: 2450, color: 'bg-sky-400', nextLabel: 'Unicum' },
+      { min: 2450, max: 2900, color: 'bg-fuchsia-500', nextLabel: 'Super Unicum' },
+    ];
+    const topMax = w >= 2900 ? Math.ceil((w + 300) / 500) * 500 : 3200;
+    const allZones = [...steps, { min: 2900, max: topMax, color: 'bg-purple-500', nextLabel: `${topMax} WN8` }];
+    const pct = Math.min(99, Math.max(1, (w / topMax) * 100));
+    const currentZone = allZones.find((z) => w < z.max) ?? allZones[allZones.length - 1];
+    const diff = currentZone.max - w;
+
+    return (
+      <div className="mt-3 text-left">
+        <div className="relative flex h-2 w-full overflow-visible rounded-full bg-stone-800">
+          {allZones.map((z) => (
+            <div
+              key={z.min}
+              style={{ width: `${((z.max - z.min) / topMax) * 100}%` }}
+              className={`h-full opacity-80 first:rounded-l-full last:rounded-r-full ${z.color}`}
+            />
+          ))}
+          <div
+            style={{ left: `${pct}%` }}
+            className="absolute -top-1 h-4 w-1 -translate-x-1/2 rounded-full bg-white shadow-[0_0_8px_#fff]"
+          />
+        </div>
+        <div className="mt-1.5 flex items-center justify-between text-[10px] text-stone-400">
+          <span>0</span>
+          <span className="font-medium text-amber-300/90">
+            +{fmtNum(diff)} → {currentZone.nextLabel} ({fmtNum(currentZone.max)})
+          </span>
+          <span>{fmtNum(topMax)}</span>
+        </div>
+      </div>
+    );
+  })()}
+</div>
+
                 <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
                   <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Võiduprotsent</p>
                   <p className="mt-1 font-cinzel text-2xl font-bold text-emerald-400">
