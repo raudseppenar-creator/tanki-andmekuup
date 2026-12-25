@@ -32,6 +32,7 @@ export type TankInfo = {
   name: string;
   tier: number;
   type: string;
+  nation: string;
   image: string | null;
 };
 
@@ -40,6 +41,7 @@ export type TankRow = {
   name: string;
   tier: number;
   type: string;
+  nation: string;
   image: string | null;
   battles: number;
   marksOnGun: number;
