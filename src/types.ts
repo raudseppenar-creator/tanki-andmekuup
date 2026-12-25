@@ -58,10 +58,7 @@ export type AccountSummary = {
   avgDamage: number;
   wn8: number | null;
 };
-// RawStatsEnvelope -> all:
-max_damage: number;
-max_frags: number;
+// Lisa TankStats ja TankRow tüüpidesse need 2 rida:
+maxDamage: number;
+maxFrags: number;
 
-// fetchPlayerStats -> return:
-maxDamage: r.all.max_damage ?? 0,
-maxFrags: r.all.max_frags ?? 0,
