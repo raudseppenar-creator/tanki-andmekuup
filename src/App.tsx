@@ -21,7 +21,7 @@ type Status = 'idle' | 'loading' | 'notFound' | 'error' | 'private' | 'ok';
 
 const TYPE_ORDER = ['heavyTank', 'mediumTank', 'lightTank', 'AT-SPG', 'SPG'];
 
-type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxDamage';
+type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxDamage' | 'maxFrags';
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'combined', label: 'Kombineeritud kahju' },
@@ -359,6 +359,8 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           return (Math.max(a.avgSpottingAssist, a.avgTrackAssist) - Math.max(b.avgSpottingAssist, b.avgTrackAssist)) * dir;
         case 'maxDamage':
           return (a.maxDamage - b.maxDamage) * dir;
+                  case 'maxFrags':
+          return (a.maxFrags - b.maxFrags) * dir;
       }
     });
     return list;
@@ -912,6 +914,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
     { key: 'assist' as SortKey, label: 'Parim spot/assist', val: Math.round(Math.max(0, ...filtered.map((r) => Math.max(r.avgSpottingAssist, r.avgTrackAssist)))) },
     { key: 'battles' as SortKey, label: 'Enim lahinguid', val: Math.max(0, ...filtered.map((r) => r.battles)) },
     { key: 'maxDamage' as SortKey, label: '1 lahingu rekord', val: Math.max(0, ...filtered.map((r) => r.maxDamage)) },
+      { key: 'maxFrags' as SortKey, label: 'Rekord fragid', val: Math.max(0, ...filtered.map((r) => r.maxFrags)) },
   ].map((btn) => (
     <button
       key={btn.key}
