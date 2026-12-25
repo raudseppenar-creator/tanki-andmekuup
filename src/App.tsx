@@ -14,6 +14,7 @@ import TankCard from './components/TankCard';
 import StatsOverview from './components/StatsOverview';
 import { computeTankWn8, wn8Color, wn8Label } from './wn8';
 import { loadSession, saveSession, clearSession, sessionDeltas, type SessionSnapshot } from './session';
+import { loadBattleLog, clearBattleLog, detectAndSaveNewBattles, type BattleLogEntry } from './battleLog';
 import { ROMAN, TYPE_LABELS, fmtNum } from './utils';
 
 type Status = 'idle' | 'loading' | 'notFound' | 'error' | 'private' | 'ok';
@@ -55,7 +56,7 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
 const [autoRefresh, setAutoRefresh] = useState(true);
   const [achievements, setAchievements] = useState<GunmarkAchievement[]>([]);
-
+  const [battleLog, setBattleLog] = useState<BattleLogEntry[]>([]);
   const currentStatsRef = useRef<TankStats[]>([]);
   const wn8ExpRef = useRef<Map<number, Wn8Exp>>(new Map());
 
@@ -291,6 +292,19 @@ const [autoRefresh, setAutoRefresh] = useState(true);
         setAchievements(storedAchievements);
         setRows(built);
         setStatus('ok');
+        const isSameAccount = accountIdRef.current === player.account_id && currentStatsRef.current.length > 0;
+        if (isSameAccount) {
+          const updatedLog = detectAndSaveNewBattles({
+            accountId: player.account_id,
+            prevStats: currentStatsRef.current,
+            nextStats: stats,
+            tankNames: infos,
+            wn8Exp: wn8exp,
+          });
+          setBattleLog(updatedLog);
+        } else {
+          setBattleLog(loadBattleLog(player.account_id));
+        }
 
         currentStatsRef.current = stats;
         setSession(loadSession(player.account_id));
@@ -309,7 +323,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
         setStatus('error');
       }
     },
-    [loadRecent]
+    [loadRecent, playerName, status]
   );
 
   const filtered = useMemo(() => {
@@ -609,6 +623,62 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                   })}
                 </div>
               )}
+                            {/* Üksikute lahingute logi */}
+              {battleLog.length > 0 && (
+                <div className="mt-3 border-t border-amber-500/20 pt-3">
+                  <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                    Viimased lahingud ({battleLog.length})
+                  </p>
+                  <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                    {battleLog.map((b) => {
+                      const isWin = b.battles === 1 ? b.wins === 1 : b.wins > b.battles / 2;
+                      const avgDmg = Math.round(b.damage / b.battles);
+                      const avgAssist = Math.round(b.assist / b.battles);
+                      return (
+                        <div
+                          key={b.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stone-800 bg-stone-900/80 px-3 py-1.5"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] text-stone-500">
+                              {new Date(b.timestamp).toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                b.battles > 1
+                                  ? 'bg-stone-700 text-stone-200'
+                                  : isWin
+                                  ? 'bg-emerald-950 text-emerald-400 border border-emerald-700/50'
+                                  : 'bg-rose-950 text-rose-400 border border-rose-700/50'
+                              }`}
+                            >
+                              {b.battles > 1 ? `${b.battles} lahingut` : isWin ? 'Võit' : 'Kaotus'}
+                            </span>
+                            <span className="text-amber-400/80">T{b.tier}</span>
+                            <span className="font-semibold text-stone-200">{b.tank_name}</span>
+                          </div>
+
+                          <div className="flex items-center gap-3">
+                            <span className="text-stone-300">
+                              <strong className="text-amber-300">{fmtNum(avgDmg)}</strong> dmg
+                            </span>
+                            {avgAssist > 0 && (
+                              <span className="text-stone-400">+{fmtNum(avgAssist)} assist</span>
+                            )}
+                            <span className="text-stone-400">{b.frags} frag</span>
+                            {b.wn8 !== null && (
+                              <span className={`rounded px-1.5 py-0.5 font-bold ${wn8Color(b.wn8)}`}>
+                                {b.wn8}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
             </div>
           );
         })()}
