@@ -59,6 +59,9 @@ type RawStatsEnvelope = {
     dropped_capture_points: number;
     radio_assisted_damage: number;
     track_assisted_damage: number;
+    max_damage: number;
+max_frags: number;
+
   };
 };
 
