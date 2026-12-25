@@ -105,7 +105,7 @@ async function syncPlayer(accountId) {
 
 async function main() {
   const { data: players, error } = await supabase
-    .from('recent_players')
+    .from('saved_players')
     .select('account_id, nickname');
 
   if (error) {
