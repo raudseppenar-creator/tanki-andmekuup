@@ -496,7 +496,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
 
         {/* sessiooni juhtnupud */}
         {status === 'ok' && (
-          <div className="mx-auto mb-6 flex max-w-3xl flex-wrap items-center justify-center gap-3">F
+          <div className="mx-auto mb-6 flex max-w-3xl flex-wrap items-center justify-center gap-3">
             {!session ? (
               <button
                 onClick={startSession}
@@ -529,13 +529,16 @@ const [autoRefresh, setAutoRefresh] = useState(true);
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
               Värskenda andmeid
             </button>
-            const isSamePlayer = playerName.toLowerCase() === trimmed.toLowerCase() && status === 'ok';
-if (!isSamePlayer) {
-  setStatus('loading');
-  setRows([]);
-  setAchievements([]);
-  setSearchText('');
-}
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-stone-700 bg-stone-900/80 px-3 py-2 text-sm text-stone-300 transition-colors hover:border-amber-500/60">
+            <input
+              type="checkbox"
+              checked={autoRefresh}
+              onChange={(e) => setAutoRefresh(e.target.checked)}
+              className="accent-amber-500"
+            />
+            <span>Auto (1 min)</span>
+          </label>
+
           </div>
         )}
 
