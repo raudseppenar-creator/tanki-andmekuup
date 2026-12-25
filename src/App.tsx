@@ -1037,19 +1037,40 @@ const [autoRefresh, setAutoRefresh] = useState(true);
            ) : viewMode === 'table' ? (
   <div className="overflow-x-auto rounded-xl border border-stone-800 bg-stone-900/70">
     <table className="w-full text-left text-sm">
-      <thead className="border-b border-stone-800 bg-stone-950/60 text-xs uppercase text-stone-400">
-        <tr>
-          <th className="px-3 py-2.5">Tank</th>
-          <th className="px-2 py-2.5">Riik</th>
-          <th className="px-2 py-2.5">Tase</th>
-          <th className="px-2 py-2.5">GM</th>
-          <th className="px-2 py-2.5 text-right">Lahingud</th>
-          <th className="px-2 py-2.5 text-right">Võidud</th>
-          <th className="px-2 py-2.5 text-right">Keskm. dmg</th>
-          <th className="px-2 py-2.5 text-right">Rekord XP</th>
-          <th className="px-3 py-2.5 text-right">WN8</th>
-        </tr>
-      </thead>
+     <thead className="border-b border-stone-800 bg-stone-950/60 text-xs uppercase text-stone-400">
+  <tr>
+    <th className="px-3 py-2.5">Tank</th>
+    <th className="px-2 py-2.5">Riik</th>
+    {[
+      { key: 'tier', label: 'Tase', align: 'text-left' },
+      { key: 'combined', label: 'GM', align: 'text-left' },
+      { key: 'battles', label: 'Lahingud', align: 'text-right' },
+      { key: 'winrate', label: 'Võidud', align: 'text-right' },
+      { key: 'damage', label: 'Keskm. dmg', align: 'text-right' },
+      { key: 'maxXp', label: 'Rekord XP', align: 'text-right' },
+      { key: 'wn8', label: 'WN8', align: 'text-right' },
+    ].map((col) => {
+      const active = sortKey === col.key;
+      return (
+        <th
+          key={col.key}
+          onClick={() => {
+            if (active) setSortAsc(!sortAsc);
+            else {
+              setSortKey(col.key as typeof sortKey);
+              setSortAsc(false);
+            }
+          }}
+          className={`cursor-pointer select-none px-2 py-2.5 transition-colors hover:text-amber-300 ${col.align} ${
+            active ? 'text-amber-400' : ''
+          }`}
+        >
+          {col.label} {active ? (sortAsc ? '↑' : '↓') : ''}
+        </th>
+      );
+    })}
+  </tr>
+</thead>
       <tbody className="divide-y divide-stone-800/70">
         {filtered.map((row) => (
           <tr key={row.tank_id} className="hover:bg-stone-800/40">
