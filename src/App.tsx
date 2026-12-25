@@ -51,7 +51,7 @@ export default function App() {
   const [moeReqs, setMoeReqs] = useState<Map<number, TankMoE>>(new Map());
   const [moeState, setMoeState] = useState<'ok' | 'unavailable'>('ok');
   const [session, setSession] = useState<SessionSnapshot | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
+
   const [refreshing, setRefreshing] = useState(false);
 const [autoRefresh, setAutoRefresh] = useState(true);
   const [achievements, setAchievements] = useState<GunmarkAchievement[]>([]);
