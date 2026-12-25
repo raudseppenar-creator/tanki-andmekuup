@@ -33,26 +33,27 @@ export function computeTankWn8(s: TankStats, exp: Wn8Exp | undefined): number | 
 }
 
 // XVM-i WN8 värviskaala
+// Ametlik XVM / Tomato.gg WN8 värviskaala
 export function wn8Color(wn8: number | null): string {
   if (wn8 === null) return 'text-stone-400 bg-stone-700/60';
   if (wn8 < 300) return 'text-red-400 bg-red-950/60';
   if (wn8 < 600) return 'text-orange-400 bg-orange-950/60';
   if (wn8 < 900) return 'text-yellow-400 bg-yellow-950/60';
-  if (wn8 < 1250) return 'text-emerald-400 bg-emerald-950/60';
-  if (wn8 < 1550) return 'text-sky-400 bg-sky-950/60';
-  if (wn8 < 1850) return 'text-indigo-400 bg-indigo-950/60';
-  if (wn8 < 2400) return 'text-fuchsia-400 bg-fuchsia-950/60';
-  return 'text-fuchsia-300 bg-fuchsia-900/60';
+  if (wn8 < 1250) return 'text-lime-400 bg-lime-950/60';
+  if (wn8 < 1600) return 'text-emerald-400 bg-emerald-950/60';
+  if (wn8 < 2450) return 'text-sky-400 bg-sky-950/60';
+  if (wn8 < 2900) return 'text-fuchsia-400 bg-fuchsia-950/60';
+  return 'text-purple-300 bg-purple-900/70';
 }
 
 export function wn8Label(wn8: number | null): string {
   if (wn8 === null) return 'puudub';
-  if (wn8 < 300) return 'halb';
-  if (wn8 < 600) return 'keskmine';
-  if (wn8 < 900) return 'hea';
-  if (wn8 < 1250) return 'väga hea';
-  if (wn8 < 1550) return 'suurepärane';
-  if (wn8 < 1850) return 'unikumne';
-  if (wn8 < 2400) return 'ülem';
-  return 'imeline';
+  if (wn8 < 300) return 'algaja';
+  if (wn8 < 600) return 'alla keskmise';
+  if (wn8 < 900) return 'keskmine';
+  if (wn8 < 1250) return 'üle keskmise';
+  if (wn8 < 1600) return 'hea';
+  if (wn8 < 2450) return 'väga hea';
+  if (wn8 < 2900) return 'unicum';
+  return 'super unicum';
 }
