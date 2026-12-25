@@ -37,6 +37,55 @@ export default function TankModal({ row, moe, exp, onClose }: Props) {
     { label: '1600', dmg: Math.round(baseDmg * 1.12), cls: 'bg-sky-500 text-stone-950' },
     { label: '2450', dmg: Math.round(baseDmg * 1.55), cls: 'bg-fuchsia-500 text-white' },
   ];
+    return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-4xl rounded-2xl border border-stone-700/80 bg-stone-900 p-5 text-stone-100 shadow-2xl"
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-stone-800 pb-4">
+          <div className="flex items-center gap-4">
+            {row.image && (
+              <div className="rounded-xl border border-amber-500/30 bg-stone-950/80 p-2">
+                <img src={row.image} alt={row.name} className="h-16 w-24 object-contain" />
+              </div>
+            )}
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
+                  Tase {ROMAN[row.tier - 1]}
+                </span>
+                <span className="text-xs text-stone-400">{NATION_LABELS[row.nation] ?? row.nation}</span>
+                {row.marksOnGun > 0 && (
+                  <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
+                    {'★'.repeat(row.marksOnGun)} {row.marksOnGun}/3 GM
+                  </span>
+                )}
+              </div>
+              <h2 className="mt-1 font-cinzel text-2xl font-bold text-amber-400">{row.name}</h2>
+              {gun && (
+                <p className="mt-0.5 text-xs text-stone-400">
+                  Suurtükk: <span className="font-semibold text-stone-200">{gun.gunName}</span>
+                  {alpha > 0 && (
+                    <>
+                      {' · '}
+                      <span className="font-semibold text-amber-300">{alpha}</span> laskekahju
+                    </>
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-1.5 text-xs font-semibold text-stone-300 hover:bg-stone-700 hover:text-white"
+          >
+            ✕ Sulge
+          </button>
+        </div>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="rounded-xl border border-stone-800 bg-stone-950/60 p-4">
             <div className="flex items-center justify-between">
