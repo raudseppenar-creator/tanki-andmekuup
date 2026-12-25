@@ -1,5 +1,5 @@
 export const WG_APP_ID = '18fccdfa804ff697aa85bb8d78f8109b';
-export const WG_BASE = 'https://api.worldoftanks.eu';
+export const WG_BASE = 'https://worldoftanks.eu';
 
 export type PlayerSearchResult = {
   account_id: number;
@@ -17,6 +17,8 @@ export type TankStats = {
   damage_assisted_radio: number;
   damage_assisted_track: number;
   marksOnGun: number;
+  maxDamage: number;
+  maxFrags: number;
 };
 
 export type TankMoE = {
@@ -49,6 +51,8 @@ export type TankRow = {
   winRate: number;
   avgFrags: number;
   wn8: number | null;
+  maxDamage: number;
+  maxFrags: number;
 };
 
 export type AccountSummary = {
@@ -58,7 +62,3 @@ export type AccountSummary = {
   avgDamage: number;
   wn8: number | null;
 };
-// Lisa TankStats ja TankRow tüüpidesse need 2 rida:
-maxDamage: number;
-maxFrags: number;
-
