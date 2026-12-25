@@ -28,7 +28,7 @@ export function computeTankWn8(s: TankStats, exp: Wn8Exp | undefined): number | 
       210 * rDAMAGEc * rWINc +
       155 * rFRAGc * rWINc +
       75 * rSPOTc * rWINc +
-      145 * Math.exp(rWINc + rDAMAGEc)
+      145 * Math.min(1.8, rWINc)
   );
 }
 
