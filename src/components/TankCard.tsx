@@ -97,7 +97,7 @@ export default function TankCard({
       ? 'from-amber-500 to-amber-400'
       : 'from-olive-500 to-olive-400';
 
-  const showMarks = row.tier >= 5 && row.tier <= 10;
+  const showMarks = row.tier >= 5 && row.tier <= 11;
 
   const markButton = (label: string, value: number) => {
     const isActive = targetNum === value;
@@ -231,7 +231,7 @@ export default function TankCard({
               <span className="font-semibold text-stone-200 tabular-nums">{row.avgFrags.toFixed(2)}</span>
             </div>
                             <div className="flex justify-between">
-                  <span>Rekord kahju</span>
+                  <span>Rekord XP</span>
                   <span className="font-semibold text-amber-300 tabular-nums">{fmtNum(row.maxDamage)}</span>
                 </div>
                 <div className="flex justify-between">
