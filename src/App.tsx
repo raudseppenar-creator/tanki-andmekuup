@@ -21,7 +21,7 @@ type Status = 'idle' | 'loading' | 'notFound' | 'error' | 'private' | 'ok';
 
 const TYPE_ORDER = ['heavyTank', 'mediumTank', 'lightTank', 'AT-SPG', 'SPG'];
 
-type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxDamage' | 'maxFrags';
+type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxXp' | 'maxFrags';
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'combined', label: 'Kombineeritud kahju' },
@@ -39,8 +39,8 @@ export default function App() {
   const [rows, setRows] = useState<TankRow[]>([]);
 
   const [searchText, setSearchText] = useState('');
-  const [tierFilter, setTierFilter] = useState<number[]>([5, 6, 7, 8, 9, 10]);
-  const ALL_TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+ const [tierFilter, setTierFilter] = useState<number[]>([5, 6, 7, 8, 9, 10, 11]);
+  const ALL_TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   const [typeFilter, setTypeFilter] = useState<string[]>(TYPE_ORDER);
    const [markFilter, setMarkFilter] = useState<number | null>(null);
  
@@ -242,7 +242,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             winRate: (s.wins / b) * 100,
             avgFrags: s.frags / b,
             wn8: computeTankWn8(s, wn8exp.get(s.tank_id)),
-                    maxDamage: s.maxDamage,
+                    maxXp: s.maxXp,
         maxFrags: s.maxFrags,
 
           };
@@ -357,8 +357,8 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           return (a.winRate - b.winRate) * dir;
                   case 'assist':
           return (Math.max(a.avgSpottingAssist, a.avgTrackAssist) - Math.max(b.avgSpottingAssist, b.avgTrackAssist)) * dir;
-        case 'maxDamage':
-          return (a.maxDamage - b.maxDamage) * dir;
+        case 'maxXp':
+          return (a.maxXp - b.maxXp) * dir;
                   case 'maxFrags':
           return (a.maxFrags - b.maxFrags) * dir;
       }
@@ -913,7 +913,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
     { key: 'damage' as SortKey, label: 'Keskmine dmg', val: Math.round(Math.max(0, ...filtered.map((r) => r.avgDirectDamage))) },
     { key: 'assist' as SortKey, label: 'Parim spot/assist', val: Math.round(Math.max(0, ...filtered.map((r) => Math.max(r.avgSpottingAssist, r.avgTrackAssist)))) },
     { key: 'battles' as SortKey, label: 'Enim lahinguid', val: Math.max(0, ...filtered.map((r) => r.battles)) },
-    { key: 'maxDamage' as SortKey, label: '1 lahingu rekord', val: Math.max(0, ...filtered.map((r) => r.maxDamage)) },
+    { key: 'maxXp' as SortKey, label: 'Rekord XP', val: Math.max(0, ...filtered.map((r) => r.maxXp)) },
       { key: 'maxFrags' as SortKey, label: 'Rekord fragid', val: Math.max(0, ...filtered.map((r) => r.maxFrags)) },
   ].map((btn) => (
     <button
