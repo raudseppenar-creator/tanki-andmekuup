@@ -629,9 +629,18 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                             {/* Üksikute lahingute logi */}
               {battleLog.length > 0 && (
                 <div className="mt-3 border-t border-amber-500/20 pt-3">
-                  <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-                    Viimased lahingud ({battleLog.length})
-                  </p>
+                 <div className="mb-2 flex items-center justify-between">
+  <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+    Viimased lahingud ({battleLog.length})
+  </span>
+  <button
+    onClick={() => { clearBattleLog(); setBattleLog([]); }}
+    className="text-[11px] text-rose-400 hover:underline"
+  >
+    Tühjenda
+  </button>
+</div>
+
                   <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-xs">
                     {battleLog.map((b) => {
                       const isWin = b.battles === 1 ? b.wins === 1 : b.wins > b.battles / 2;
