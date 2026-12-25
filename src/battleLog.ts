@@ -28,8 +28,13 @@ export function loadBattleLog(accountId: number): BattleLogEntry[] {
   }
 }
 
-export function clearBattleLog(accountId: number): void {
-  localStorage.removeItem(`${STORAGE_KEY}_${accountId}`);
+export function clearBattleLog(accountId?: number): void {
+  if (accountId !== undefined) {
+    localStorage.removeItem(`${STORAGE_KEY}_${accountId}`);
+  }
+  for (const k of Object.keys(localStorage)) {
+    if (k.startsWith(STORAGE_KEY)) localStorage.removeItem(k);
+  }
 }
 
 export function detectAndSaveNewBattles(params: {
@@ -55,7 +60,7 @@ export function detectAndSaveNewBattles(params: {
     if (!prev) continue;
 
     const dBattles = curr.battles - prev.battles;
-    if (dBattles <= 0) continue;
+    if (dBattles <= 0 || dBattles > 5) continue;
 
     const dWins = Math.max(0, curr.wins - prev.wins);
     const dDamage = Math.max(0, curr.damage_dealt - prev.damage_dealt);
