@@ -121,11 +121,11 @@ export async function fetchTankInfos(tankIds: number[]): Promise<Map<number, Tan
   const chunkSize = 100;
   for (let i = 0; i < tankIds.length; i += chunkSize) {
     const chunk = tankIds.slice(i, i + chunkSize);
-    const data = await fetchWg<
-      Record<string, { name?: string; tier?: number; type?: string; images?: { big_icon?: string } } | null>
+      const data = await fetchWg<
+      Record<string, { name?: string; tier?: number; type?: string; nation?: string; images?: { big_icon?: string } } | null>
     >('/wot/encyclopedia/vehicles/', {
       tank_id: chunk.join(','),
-      fields: 'tank_id,name,tier,type,images.big_icon',
+      fields: 'tank_id,name,tier,type,nation,images.big_icon',
     });
     for (const [id, info] of Object.entries(data ?? {})) {
       if (!info) continue;
@@ -134,6 +134,7 @@ export async function fetchTankInfos(tankIds: number[]): Promise<Map<number, Tan
         name: info.name ?? '',
         tier: info.tier ?? 0,
         type: info.type ?? '',
+        nation: info.nation ?? '',
         image: info.images?.big_icon ?? null,
       });
     }
