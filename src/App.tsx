@@ -12,6 +12,7 @@ import {
 import type { AccountSummary, TankMoE, TankRow, TankStats } from './types';
 import TankCard from './components/TankCard';
 import TankModal from './components/TankModal';
+import Wn8Modal from './components/Wn8Modal';
 import StatsOverview from './components/StatsOverview';
 import { computeTankWn8, wn8Color, wn8Label } from './wn8';
 import { loadSession, saveSession, clearSession, sessionDeltas, type SessionSnapshot } from './session';
@@ -60,6 +61,7 @@ export default function App() {
  const [nationFilter, setNationFilter] = useState<string | null>(null);
 const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [selectedTank, setSelectedTank] = useState<TankRow | null>(null);
+    const [showWn8Modal, setShowWn8Modal] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('combined');
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -800,7 +802,11 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           <StatsOverview rows={rows} accountId={accountIdRef.current} />
             {summary && (
               <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
+               <div
+          onClick={() => setShowWn8Modal(true)}
+          title="Kliki, et avada WN8 ajaloo graafik"
+          className="cursor-pointer rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center transition-all hover:border-amber-500/60 hover:bg-stone-900"
+        >
   <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Üldine WN8</p>
   <p className={`mt-1 inline-block rounded-lg px-3 py-1 font-cinzel text-2xl font-bold ${wn8Color(summary.wn8)}`}>
     {summary.wn8 ?? '—'}
@@ -1156,6 +1162,15 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           moe={moeReqs.get(selectedTank.tank_id) ?? null}
           exp={wn8ExpRef.current.get(selectedTank.tank_id)}
           onClose={() => setSelectedTank(null)}
+        />
+      )}
+                  {showWn8Modal && summary && (
+        <Wn8Modal
+          accountId={accountIdRef.current}
+          playerName={playerName}
+          currentWn8={summary.wn8}
+          currentBattles={summary.battles}
+          onClose={() => setShowWn8Modal(false)}
         />
       )}
       </div>
