@@ -119,36 +119,108 @@ export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
 
       {open && (
         <div className="grid gap-4 border-t border-stone-800 p-4 lg:grid-cols-3">
-          <div>
+                  <div>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-300">{t.byTier}</h3>
             <div className="space-y-1.5 text-xs">
-              {tierStats.map((g) => (
-                <div key={g.tier} className="flex items-center justify-between rounded-lg bg-stone-950/60 px-2.5 py-1.5">
-                  <span className="font-bold text-stone-200">Tier {ROMAN[g.tier - 1]}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-stone-400">{fmtNum(g.battles)}</span>
-                    <span className="text-emerald-400">{g.winRate.toFixed(1)}%</span>
-                    {g.marks3 > 0 && <span className="text-amber-400">★{g.marks3}</span>}
-                    <span className={`rounded px-1.5 py-0.5 font-bold ${wn8Color(g.wn8)}`}>{g.wn8 ?? '—'}</span>
+              {tierStats.map((g) => {
+                const isOpen = openTier === g.tier;
+                const tierTanks = isOpen
+                  ? rows.filter((r) => r.tier === g.tier).sort((a, b) => (b.wn8 ?? -1) - (a.wn8 ?? -1))
+                  : [];
+                return (
+                  <div key={g.tier} className="overflow-hidden rounded-lg bg-stone-950/60">
+                    <button
+                      type="button"
+                      onClick={() => setOpenTier(isOpen ? null : g.tier)}
+                      className="flex w-full items-center justify-between px-2.5 py-1.5 text-left transition hover:bg-stone-800/60"
+                    >
+                      <span className="flex items-center gap-1.5 font-bold text-stone-200">
+                        {isOpen ? <ChevronDown className="h-3.5 w-3.5 text-amber-400" /> : <ChevronRight className="h-3.5 w-3.5 text-stone-500" />}
+                        Tier {ROMAN[g.tier - 1]}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-stone-400">{fmtNum(g.battles)}</span>
+                        <span className="text-emerald-400">{g.winRate.toFixed(1)}%</span>
+                        {g.marks3 > 0 && <span className="text-amber-400">★{g.marks3}</span>}
+                        <span className={`rounded px-1.5 py-0.5 font-bold ${wn8Color(g.wn8)}`}>{g.wn8 ?? '—'}</span>
+                      </div>
+                    </button>
+                    {isOpen && (
+                      <div className="max-h-56 space-y-1 overflow-y-auto border-t border-stone-800/80 bg-stone-950/90 p-2">
+                        {tierTanks.map((r) => (
+                          <div
+                            key={r.tank_id}
+                            onClick={() => onSelectTank?.(r)}
+                            className="flex cursor-pointer items-center justify-between rounded px-2 py-1 text-[11px] hover:bg-stone-800/70"
+                          >
+                            <span className="truncate font-medium text-stone-200">{r.name}</span>
+                            <div className="ml-2 flex shrink-0 items-center gap-2">
+                              <span className="text-stone-400">{r.battles}</span>
+                              <span className="text-emerald-400">{r.winRate.toFixed(0)}%</span>
+                              <span className="text-amber-200/80">{fmtNum(Math.round(r.combinedDamage))}</span>
+                              {r.marksOnGun > 0 && <span className="text-amber-400">{'★'.repeat(r.marksOnGun)}</span>}
+                              <span className={`rounded px-1 font-bold ${wn8Color(r.wn8)}`}>{r.wn8 ?? '—'}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
-          <div>
+                   <div>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">{t.byClass}</h3>
             <div className="space-y-1.5 text-xs">
-              {classStats.map((g) => (
-                <div key={g.type} className="flex items-center justify-between rounded-lg bg-stone-950/60 px-2.5 py-1.5">
-                  <span className="font-bold text-stone-200">{classLabels[g.type] ?? g.type}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-stone-400">{fmtNum(g.battles)}</span>
-                    <span className="text-emerald-400">{g.winRate.toFixed(1)}%</span>
-                    {g.marks3 > 0 && <span className="text-amber-400">★{g.marks3}</span>}
-                    <span className={`rounded px-1.5 py-0.5 font-bold ${wn8Color(g.wn8)}`}>{g.wn8 ?? '—'}</span>
+              {classStats.map((g) => {
+                const isOpen = openClass === g.type;
+                const classTanks = isOpen
+                  ? rows.filter((r) => r.type === g.type).sort((a, b) => (b.wn8 ?? -1) - (a.wn8 ?? -1))
+                  : [];
+                return (
+                  <div key={g.type} className="overflow-hidden rounded-lg bg-stone-950/60">
+                    <button
+                      type="button"
+                      onClick={() => setOpenClass(isOpen ? null : g.type)}
+                      className="flex w-full items-center justify-between px-2.5 py-1.5 text-left transition hover:bg-stone-800/60"
+                    >
+                      <span className="flex items-center gap-1.5 font-bold text-stone-200">
+                        {isOpen ? <ChevronDown className="h-3.5 w-3.5 text-emerald-400" /> : <ChevronRight className="h-3.5 w-3.5 text-stone-500" />}
+                        {classLabels[g.type] ?? g.type}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-stone-400">{fmtNum(g.battles)}</span>
+                        <span className="text-emerald-400">{g.winRate.toFixed(1)}%</span>
+                        {g.marks3 > 0 && <span className="text-amber-400">★{g.marks3}</span>}
+                        <span className={`rounded px-1.5 py-0.5 font-bold ${wn8Color(g.wn8)}`}>{g.wn8 ?? '—'}</span>
+                      </div>
+                    </button>
+                    {isOpen && (
+                      <div className="max-h-56 space-y-1 overflow-y-auto border-t border-stone-800/80 bg-stone-950/90 p-2">
+                        {classTanks.map((r) => (
+                          <div
+                            key={r.tank_id}
+                            onClick={() => onSelectTank?.(r)}
+                            className="flex cursor-pointer items-center justify-between rounded px-2 py-1 text-[11px] hover:bg-stone-800/70"
+                          >
+                            <span className="truncate font-medium text-stone-200">
+                              T{r.tier} {r.name}
+                            </span>
+                            <div className="ml-2 flex shrink-0 items-center gap-2">
+                              <span className="text-stone-400">{r.battles}</span>
+                              <span className="text-emerald-400">{r.winRate.toFixed(0)}%</span>
+                              <span className="text-amber-200/80">{fmtNum(Math.round(r.combinedDamage))}</span>
+                              {r.marksOnGun > 0 && <span className="text-amber-400">{'★'.repeat(r.marksOnGun)}</span>}
+                              <span className={`rounded px-1 font-bold ${wn8Color(r.wn8)}`}>{r.wn8 ?? '—'}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
