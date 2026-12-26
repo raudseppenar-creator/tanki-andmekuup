@@ -271,7 +271,6 @@ export default function TankCard({
               </div>
             </div>
         </div>
-      </div>
 
       <div className="border-t border-white/5 px-4 py-3">
         {/* automaatne MoE sihtnupud ainult tasemel V-X */}
