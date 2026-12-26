@@ -37,7 +37,8 @@ const NATIONS: { key: string; label: string }[] = [
   { key: 'italy', label: 'Itaalia' },
 ];
 const NATION_LABELS: Record<string, string> = Object.fromEntries(NATIONS.map((n) => [n.key, n.label]));
-type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxXp' | 'maxFrags' | 'lastMark';
+type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxXp' | 'maxFrags' | 'lastMark' | 'moe95';
+
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'combined', label: 'Kombineeritud kahju' },
@@ -402,7 +403,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           return (a.maxXp - b.maxXp) * dir;
                           case 'maxFrags':
           return (a.maxFrags - b.maxFrags) * dir;
-        case 'lastMark': {
+                case 'lastMark': {
           const aTime = achievements.find((x) => x.tank_id === a.tank_id && x.mark_level === 3)?.achieved_at ?? '';
           const bTime = achievements.find((x) => x.tank_id === b.tank_id && x.mark_level === 3)?.achieved_at ?? '';
           if (!aTime && !bTime) return (a.marksOnGun - b.marksOnGun) * dir;
@@ -410,11 +411,15 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           if (!bTime) return -1;
           return aTime.localeCompare(bTime) * dir;
         }
+        case 'moe95': {
+          const aReq = moeReqs.get(a.tank_id)?.mark95 ?? -1;
+          const bReq = moeReqs.get(b.tank_id)?.mark95 ?? -1;
+          return (aReq - bReq) * dir;
+        }
       }
     });
     return list;
-  }, [rows, searchText, tierFilter, typeFilter, markFilter, nationFilter, sortKey, sortAsc, achievements]);
-
+  }, [rows, searchText, tierFilter, typeFilter, markFilter, nationFilter, sortKey, sortAsc, achievements, moeReqs]);
   const toggleTier = (t: number) =>
     setTierFilter((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
   const toggleType = (t: string) =>
@@ -1051,6 +1056,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                     { key: 'wn8', label: 'WN8' },
                     { key: 'winrate', label: t.sortWinrate },
                     { key: 'lastMark', label: lang === 'en' ? '3rd Mark time' : lang === 'ru' ? 'Время 3-й отметки' : '3. margi aeg' },
+                                      { key: 'moe95', label: lang === 'en' ? '3rd Mark req (95%)' : lang === 'ru' ? 'Требование 3-й отм. (95%)' : '3. GM nõue (95%)' },
                   ].map((o) => (
                     <option key={o.key} value={o.key}>
                       {o.label}
