@@ -446,7 +446,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
   }, [playerName]);
 
   const resetSession = useCallback(() => {
-    clearSession();
+       clearSession(accountIdRef.current ?? undefined);
     const id = accountIdRef.current;
     if (id && currentStatsRef.current.length > 0) {
       setSession(saveSession(id, playerName, currentStatsRef.current));
