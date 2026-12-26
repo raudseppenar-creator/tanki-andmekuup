@@ -54,7 +54,7 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
     const wins = rows.reduce((a, r) => a + r.wins, 0);
     const dmg = rows.reduce((a, r) => a + r.avgDirectDamage * r.battles, 0);
     const ast = rows.reduce((a, r) => a + (r.avgSpottingAssist + r.avgTrackAssist) * r.battles, 0);
-    const frags = rows.reduce((a, r) => a + r.fragsPerBattle * r.battles, 0);
+       const frags = rows.reduce((a, r) => a + (r.fragsPerBattle ?? 0) * r.battles, 0);
     const tier = rows.reduce((a, r) => a + r.tier * r.battles, 0);
     const wn8Rows = rows.filter((r) => r.wn8 !== null);
     const wn8Battles = wn8Rows.reduce((a, r) => a + r.battles, 0);
