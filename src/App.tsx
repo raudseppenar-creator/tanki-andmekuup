@@ -255,7 +255,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             battles: s.battles,
             marksOnGun: marks.get(s.tank_id) ?? 0,
             avgDirectDamage: direct,
-            avgSpottingAssist: spotting,s
+            avgSpottingAssist: spotting,
             avgTrackAssist: tracking,
             combinedDamage: direct + Math.max(spotting, tracking),
             wins: s.wins,
