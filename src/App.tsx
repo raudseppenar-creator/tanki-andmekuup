@@ -506,9 +506,9 @@ const [autoRefresh, setAutoRefresh] = useState(true);
   }, [sessionInfo, sessionWn8ByTank]);
 
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-200">
+    <div className="min-h-screen text-stone-200">
       {/* taust */}
-            <div className="pointer-events-none fixed inset-0 overflow-hidden">
+               <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-stone-950">
         <img
           src="/onslaught%20legends%20series%20wallpaper%202560x1080.jpg"
           alt=""
@@ -519,7 +519,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
         <div className="absolute inset-0 bg-gradient-to-b from-stone-950/75 via-stone-950/55 to-stone-950/95" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.12),transparent_60%)]" />
       </div>
-      <div className="relative mx-auto max-w-7xl px-4 py-10">
+         <div className="relative z-10 mx-auto max-w-7xl px-4 py-10">
         {/* päis */}
         <header className="mb-8 text-center">
           <div className="mb-2 flex items-center justify-center gap-3">
