@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, ArrowRight, Sparkles } from 'lucide-react';
 import { fetchNationTechTree, type TechTreeVehicle } from '../api';
 import type { TankMoE, TankRow } from '../types';
@@ -54,6 +54,7 @@ export default function TechTreeView({
 }: Props) {
   const [vehicles, setVehicles] = useState<TechTreeVehicle[]>([]);
   const [loading, setLoading] = useState(false);
+    const dragRef = useRef<{ startX: number; scrollLeft: number } | null>(null);
   const t = T[lang];
 
   useEffect(() => {
@@ -78,9 +79,12 @@ export default function TechTreeView({
   const nameMap = useMemo(() => new Map(vehicles.map((v) => [v.tank_id, v.name])), [vehicles]);
 
    const { treeNodes, treeEdges, totalRows, maxTier, premiumList } = useMemo(() => {
-    const res = vehicles.filter((v) => !v.is_premium && !v.is_gift && v.tier >= 1 && v.tier <= 11);
+        const hasLink = (v: TechTreeVehicle) =>
+      Object.keys(v.next_tanks ?? {}).length > 0 ||
+      vehicles.some((other) => Object.keys(other.next_tanks ?? {}).includes(String(v.tank_id)));
+    const res = vehicles.filter((v) => !v.is_premium && !v.is_gift && v.tier >= 1 && v.tier <= 11 && (v.tier === 1 || hasLink(v)));
     const prem = vehicles
-      .filter((v) => v.is_premium || v.is_gift)
+      .filter((v) => v.is_premium || v.is_gift || (!hasLink(v) && v.tier > 1))
       .sort((a, b) => b.tier - a.tier || a.name.localeCompare(b.name));
 
     const resMap = new Map(res.map((v) => [v.tank_id, v]));
