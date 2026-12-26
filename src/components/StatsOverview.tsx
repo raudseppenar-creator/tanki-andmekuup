@@ -37,15 +37,27 @@ const PERIODS = [
   { key: '60d', label: '60 päeva', days: 60 },
 ];
 
-export default function StatsOverview({ rows, accountId }: { rows: Row[]; accountId?: number | null }) {
+export default function StatsOverview({
+  rows,
+  accountId,
+  rawStats = [],
+  wn8Exp = new Map(),
+}: {
+  rows: Row[];
+  accountId?: number | null;
+  rawStats?: TankStats[];
+  wn8Exp?: Map<number, Wn8Exp>;
+}) {
     const [historyList, setHistoryList] = useState<{ snap_date: string; tanks: any[] }[]>([]);
 
   useEffect(() => {
     if (!supabase || !accountId || rows.length < 10) return;
     const todayKey = new Date().toISOString().slice(0, 10);
-        const payload = rows
+          const rawMap = new Map<number, TankStats>(rawStats.map((rs) => [rs.tank_id, rs]));
+    const payload = rows
       .map((item: any) => {
         const tid = Number(item.tankId ?? item.tank_id ?? item.id ?? 0);
+        const rs = rawMap.get(tid);
         return {
           id: tid,
           b: item.battles,
@@ -53,6 +65,7 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
           d: Math.round(item.avgDirectDamage * item.battles),
           a: Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles),
           f: Math.round((item.avgFrags ?? item.fragsPerBattle ?? 0) * item.battles),
+          s: rs?.spotted ?? 0,
         };
       })
       .filter((t) => t.id > 0);
