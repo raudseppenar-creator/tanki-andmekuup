@@ -1177,7 +1177,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           </>
         )}
 
-              {status === 'idle' && (
+          {status === 'idle' && (
         <div className="mx-auto mt-10 max-w-xl text-center text-sm text-stone-500">
           <p>
             {t.idleIntro1}
@@ -1186,15 +1186,16 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             <p className="mt-2 text-xs">
               {t.idleIntro2}
             </p>
-              <>
-                <p className="mt-2 text-xs">
-                  Andmebaas pole ühendatud – sihtarvud kestvad ainult sessiooni jooksul.
-                </p>
-                <AlertTriangle className="mx-auto mt-3 h-6 w-6 text-amber-500/60" />
-              </>
-            )}
-          </div>
-        )}
+          ) : (
+            <>
+              <p className="mt-2 text-xs">
+                Andmebaas pole ühendatud – sihtarvud kestvad ainult sessiooni jooksul.
+              </p>
+              <AlertTriangle className="mx-auto mt-3 h-6 w-6 text-amber-500/60" />
+            </>
+          )}
+        </div>
+      )}
                 {selectedTank && (
         <TankModal
           row={selectedTank}
