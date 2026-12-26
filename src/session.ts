@@ -29,11 +29,11 @@ export type SessionDelta = {
   tracking: number;
 };
 
-const KEY = 'wot-session-snapshot';
+const keyFor = (accountId: number) => `wot-session-snapshot-${accountId}`;
 
 export function loadSession(accountId: number): SessionSnapshot | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(keyFor(accountId));
     if (!raw) return null;
     const s = JSON.parse(raw) as SessionSnapshot;
     return s.accountId === accountId ? s : null;
@@ -61,12 +61,12 @@ export function saveSession(accountId: number, nickname: string, stats: TankStat
       damage_assisted_track: s.damage_assisted_track,
     };
   }
-  localStorage.setItem(KEY, JSON.stringify(snap));
+  localStorage.setItem(keyFor(accountId), JSON.stringify(snap));
   return snap;
 }
 
-export function clearSession() {
-  localStorage.removeItem(KEY);
+export function clearSession(accountId?: number) {
+  if (accountId) localStorage.removeItem(keyFor(accountId));
 }
 
 export function sessionDeltas(snap: SessionSnapshot, current: TankStats[]): Map<number, SessionDelta> {
