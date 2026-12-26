@@ -77,19 +77,69 @@ export default function TechTreeView({
   const ownedMap = useMemo(() => new Map(rows.map((r) => [r.tank_id, r])), [rows]);
   const nameMap = useMemo(() => new Map(vehicles.map((v) => [v.tank_id, v.name])), [vehicles]);
 
-  const { researchableByTier, premiumList } = useMemo(() => {
+   const { treeNodes, treeEdges, totalRows, maxTier, premiumList } = useMemo(() => {
     const res = vehicles.filter((v) => !v.is_premium && !v.is_gift && v.tier >= 1 && v.tier <= 11);
     const prem = vehicles
       .filter((v) => v.is_premium || v.is_gift)
       .sort((a, b) => b.tier - a.tier || a.name.localeCompare(b.name));
-    const byTier = new Map<number, TechTreeVehicle[]>();
-    for (let tier = 1; tier <= 11; tier++) {
-      const list = res
-        .filter((v) => v.tier === tier)
+
+    const resMap = new Map(res.map((v) => [v.tank_id, v]));
+    const parentOf = new Map<number, number>();
+    const childrenOf = new Map<number, TechTreeVehicle[]>();
+
+    for (const v of res) {
+      const kids = Object.keys(v.next_tanks ?? {})
+        .map((id) => resMap.get(Number(id)))
+        .filter((x): x is TechTreeVehicle => Boolean(x && x.tier > v.tier))
         .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
-      if (list.length > 0) byTier.set(tier, list);
+      childrenOf.set(v.tank_id, kids);
+      for (const k of kids) {
+        if (!parentOf.has(k.tank_id)) parentOf.set(k.tank_id, v.tank_id);
+      }
     }
-    return { researchableByTier: byTier, premiumList: prem };
+
+    const roots = res
+      .filter((v) => !parentOf.has(v.tank_id))
+      .sort((a, b) => a.tier - b.tier || a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
+
+    const nodes: { vehicle: TechTreeVehicle; row: number; col: number }[] = [];
+    const posMap = new Map<number, { row: number; col: number }>();
+    let nextRow = 0;
+
+    const place = (v: TechTreeVehicle, preferredRow: number): number => {
+      if (posMap.has(v.tank_id)) return posMap.get(v.tank_id)!.row;
+      const kids = (childrenOf.get(v.tank_id) ?? []).filter((k) => parentOf.get(k.tank_id) === v.tank_id);
+      let myRow = preferredRow;
+      if (kids.length === 0) {
+        myRow = Math.max(preferredRow, nextRow);
+        nextRow = myRow + 1;
+      } else {
+        const firstRow = place(kids[0], preferredRow);
+        for (let i = 1; i < kids.length; i++) {
+          place(kids[i], nextRow);
+        }
+        myRow = firstRow;
+      }
+      const pos = { row: myRow, col: v.tier - 1 };
+      posMap.set(v.tank_id, pos);
+      nodes.push({ vehicle: v, ...pos });
+      return myRow;
+    };
+
+    for (const r of roots) place(r, nextRow);
+
+    const edges: { from: { row: number; col: number }; to: { row: number; col: number } }[] = [];
+    for (const v of res) {
+      const from = posMap.get(v.tank_id);
+      if (!from) continue;
+      for (const idStr of Object.keys(v.next_tanks ?? {})) {
+        const to = posMap.get(Number(idStr));
+        if (to && to.col > from.col) edges.push({ from, to });
+      }
+    }
+
+    const mTier = res.reduce((m, v) => Math.max(m, v.tier), 10);
+    return { treeNodes: nodes, treeEdges: edges, totalRows: Math.max(1, nextRow), maxTier: mTier, premiumList: prem };
   }, [vehicles]);
   const renderCard = (v: TechTreeVehicle) => {
     const owned = ownedMap.get(v.tank_id);
@@ -178,20 +228,59 @@ export default function TechTreeView({
         </div>
       ) : (
         <>
-          <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4">
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-amber-400">{t.researchable}</h3>
-            <div className="flex gap-4 overflow-x-auto pb-3">
-              {Array.from(researchableByTier.entries()).map(([tier, list]) => (
-                <div key={tier} className="flex shrink-0 flex-col gap-2">
-                  <div className="rounded bg-stone-800/80 py-1 text-center text-xs font-bold text-amber-300">
-                    Tier {ROMAN[tier - 1]}
-                  </div>
-                  {list.map(renderCard)}
-                </div>
-              ))}
+                     <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-amber-400">{t.researchable}</h3>
+              <div className="overflow-x-auto pb-3">
+                {(() => {
+                  const colW = 216;
+                  const rowH = 166;
+                  const headerH = 36;
+                  const totalW = maxTier * colW;
+                  const totalH = headerH + totalRows * rowH;
+                  return (
+                    <div className="relative" style={{ width: totalW, height: totalH }}>
+                      <div className="flex gap-10" style={{ height: headerH }}>
+                        {Array.from({ length: maxTier }, (_, idx) => (
+                          <div
+                            key={idx}
+                            style={{ width: 176 }}
+                            className="shrink-0 rounded bg-stone-800/80 py-1 text-center text-xs font-bold text-amber-300"
+                          >
+                            Tier {ROMAN[idx]}
+                          </div>
+                        ))}
+                      </div>
+                      <svg className="pointer-events-none absolute inset-0" width={totalW} height={totalH}>
+                        {treeEdges.map((e, idx) => {
+                          const x1 = e.from.col * colW + 176;
+                          const y1 = headerH + e.from.row * rowH + 68;
+                          const x2 = e.to.col * colW;
+                          const y2 = headerH + e.to.row * rowH + 68;
+                          const midX = x1 + 20;
+                          return (
+                            <path
+                              key={idx}
+                              d={`M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`}
+                              fill="none"
+                              stroke="rgba(168, 162, 158, 0.45)"
+                              strokeWidth="2"
+                            />
+                          );
+                        })}
+                      </svg>
+                      {treeNodes.map((n) => (
+                        <div
+                          key={n.vehicle.tank_id}
+                          style={{ position: 'absolute', left: n.col * colW, top: headerH + n.row * rowH }}
+                        >
+                          {renderCard(n.vehicle)}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
             </div>
-          </div>
-
           {premiumList.length > 0 && (
             <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4">
               <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-300">
