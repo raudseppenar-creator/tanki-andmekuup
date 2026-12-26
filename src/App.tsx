@@ -821,7 +821,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             </div>
 
             {/* üldstatistika kaardid */}
-          <StatsOverview rows={rows} accountId={accountIdRef.current} />
+              <StatsOverview rows={rows} accountId={accountIdRef.current} rawStats={currentStatsRef.current} wn8Exp={wn8ExpRef.current} />
             {summary && (
               <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
                <div
