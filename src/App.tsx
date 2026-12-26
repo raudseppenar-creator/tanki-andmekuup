@@ -811,7 +811,14 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                   onChange={(e) => setSortKey(e.target.value as SortKey)}
                   className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1.5 text-stone-200 outline-none focus:border-amber-500/70"
                 >
-                  {SORT_OPTIONS.map((o) => (
+                                    {[
+                    { key: 'combined', label: t.sortCombined },
+                    { key: 'battles', label: t.sortBattles },
+                    { key: 'damage', label: t.sortDamage },
+                    { key: 'tier', label: t.sortTier },
+                    { key: 'wn8', label: 'WN8' },
+                    { key: 'winrate', label: t.sortWinrate },
+                  ].map((o) => (
                     <option key={o.key} value={o.key}>
                       {o.label}
                     </option>
