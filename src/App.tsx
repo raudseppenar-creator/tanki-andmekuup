@@ -663,6 +663,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             {sessionTanks.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-amber-500/20 pt-3 text-xs">
                 <span className="text-stone-400">{t.playedTanks}</span>
+                                {sessionTanks.map(({ row: r, delta: d }) => {
                     const tankWn8 = sessionWn8ByTank.get(r.tank_id);
                     const avgDmg = Math.round(d.damage / d.battles);
                     return (
