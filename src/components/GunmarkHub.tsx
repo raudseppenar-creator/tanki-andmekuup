@@ -15,11 +15,11 @@ type Props = {
   rows: TankRow[];
   moeReqs: Map<number, MoeReq>;
   achievements: HubAchievement[];
-  accountId: number;
+  favoriteIds: number[];
+  onToggleFavorite: (tankId: number) => void;
   lang: Lang;
   onSelectTank?: (row: TankRow) => void;
 };
-
 const LABELS = {
   et: {
     hubTitle: 'Gunmarki Keskus (3. Mark)',
@@ -80,42 +80,21 @@ const LABELS = {
   },
 } as const;
 
-export default function GunmarkHub({ rows, moeReqs, achievements, accountId, lang, onSelectTank }: Props) {
+export default function GunmarkHub({ rows, moeReqs, achievements, favoriteIds, onToggleFavorite, lang, onSelectTank }: Props) {
   const t = LABELS[lang];
-  const storageKey = `wot_gm_favorites_${accountId}`;
-
-  const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [selectedToAdd, setSelectedToAdd] = useState<string>('');
   const [showAllHof, setShowAllHof] = useState(false);
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) setFavoriteIds(JSON.parse(saved));
-      else setFavoriteIds([]);
-    } catch {
-      setFavoriteIds([]);
-    }
-  }, [storageKey]);
-
-  const saveFavorites = (next: number[]) => {
-    setFavoriteIds(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // ignore storage errors
-    }
-  };
-
   const addFavorite = (tankId: number) => {
     if (!tankId || favoriteIds.includes(tankId)) return;
-    saveFavorites([...favoriteIds, tankId]);
+    onToggleFavorite(tankId);
     setSelectedToAdd('');
   };
 
   const removeFavorite = (tankId: number) => {
-    saveFavorites(favoriteIds.filter((id) => id !== tankId));
+    onToggleFavorite(tankId);
   };
+
   const favoriteRows = useMemo(
     () => favoriteIds.map((id) => rows.find((r) => r.tank_id === id)).filter((r): r is TankRow => Boolean(r)),
     [favoriteIds, rows]
