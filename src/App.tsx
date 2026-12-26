@@ -16,7 +16,7 @@ import Wn8Modal from './components/Wn8Modal';
 import StatsOverview from './components/StatsOverview';
 import { computeTankWn8, wn8Color, wn8Label } from './wn8';
 import { loadSession, saveSession, clearSession, sessionDeltas, type SessionSnapshot } from './session';
-import { loadBattleLog, clearBattleLog, detectAndSaveNewBattles, type BattleLogEntry } from './battleLog';
+import { clearBattleLog, detectAndSaveNewBattles, saveLastSnapshot, getLastSnapshot, type BattleLogEntry } from './battleLog';
 import { ROMAN, TYPE_LABELS, fmtNum } from './utils';
 
 type Status = 'idle' | 'loading' | 'notFound' | 'error' | 'private' | 'ok';
@@ -329,19 +329,16 @@ const [autoRefresh, setAutoRefresh] = useState(true);
         setAchievements(storedAchievements);
         setRows(built);
         setStatus('ok');
-        const isSameAccount = prevAccountId === player.account_id && currentStatsRef.current.length > 0;
-        if (isSameAccount) {
-          const updatedLog = detectAndSaveNewBattles({
-            accountId: player.account_id,
-            prevStats: currentStatsRef.current,
-            nextStats: stats,
-            tankNames: infos,
-            wn8Exp: wn8exp,
-          });
-          setBattleLog(updatedLog);
-        } else {
-          setBattleLog(loadBattleLog(player.account_id));
-        }
+            const savedPrev = getLastSnapshot(player.account_id);
+      const updatedLog = detectAndSaveNewBattles({
+        accountId: player.account_id,
+        prevStats: savedPrev,
+        nextStats: stats,
+        tankNames: infos,
+        wn8Exp: wn8exp,
+      });
+      setBattleLog(updatedLog);
+      saveLastSnapshot(player.account_id, stats);
 
         currentStatsRef.current = stats;
         setSession(loadSession(player.account_id));
