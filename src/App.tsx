@@ -508,11 +508,17 @@ const [autoRefresh, setAutoRefresh] = useState(true);
   return (
     <div className="min-h-screen bg-stone-950 text-stone-200">
       {/* taust */}
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(87,83,44,0.25),transparent_60%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:48px_48px]" />
+            <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <img
+          src="/onslaught%20legends%20series%20wallpaper%202560x1080.jpg"
+          alt=""
+          className={`h-full w-full scale-105 object-cover object-center transition-opacity duration-700 ${
+            status === 'ok' ? 'opacity-15' : 'opacity-45'
+          }`}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-stone-950/75 via-stone-950/55 to-stone-950/95" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.12),transparent_60%)]" />
       </div>
-
       <div className="relative mx-auto max-w-7xl px-4 py-10">
         {/* päis */}
         <header className="mb-8 text-center">
