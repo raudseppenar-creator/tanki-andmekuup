@@ -316,8 +316,8 @@ export default function GunmarkHub({ rows, moeReqs, achievements, favoriteIds = 
             </div>
           )}
         </div>
-      </div>
+        </div>
+      )}
     </section>
-          )}
   );
 }
