@@ -1015,62 +1015,62 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                 </div>
               </div>
               <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-stone-800/80 pt-2.5">
-  <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">Tipptulemused</span>
-  {[
-    { key: 'wn8' as SortKey, label: 'Parim WN8', val: Math.max(0, ...filtered.map((r) => r.wn8 ?? 0)) },
-    { key: 'damage' as SortKey, label: 'Keskmine dmg', val: Math.round(Math.max(0, ...filtered.map((r) => r.avgDirectDamage))) },
-    { key: 'assist' as SortKey, label: 'Parim spot/assist', val: Math.round(Math.max(0, ...filtered.map((r) => Math.max(r.avgSpottingAssist, r.avgTrackAssist)))) },
-    { key: 'battles' as SortKey, label: 'Enim lahinguid', val: Math.max(0, ...filtered.map((r) => r.battles)) },
-    { key: 'maxXp' as SortKey, label: 'Rekord XP', val: Math.max(0, ...filtered.map((r) => r.maxXp)) },
-      { key: 'maxFrags' as SortKey, label: 'Rekord fragid', val: Math.max(0, ...filtered.map((r) => r.maxFrags)) },
-  ].map((btn) => (
-    <button
-      key={btn.key}
-      onClick={() => { setSortKey(btn.key); setSortAsc(false); }}
-      className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-all ${
-        sortKey === btn.key
-          ? 'border-amber-400 bg-amber-950/50 text-amber-300'
-          : 'border-stone-700 bg-stone-800/80 text-stone-300 hover:border-amber-500/50'
-      }`}
-    >
-      {btn.label}: <span className="text-amber-300">{fmtNum(btn.val)}</span>
-    </button>
-  ))}
-</div>
-<div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-stone-800/80 pt-2.5">
-  <div className="flex flex-wrap items-center gap-1.5">
-    <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">Riik</span>
-    {NATIONS.map((n) => (
-      <button
-        key={n.key}
-        onClick={() => setNationFilter(nationFilter === n.key ? null : n.key)}
-        className={`rounded-md px-2 py-1 text-xs font-semibold transition-all ${
-          nationFilter === n.key
-            ? 'bg-amber-500 text-stone-950'
-            : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
-        }`}
-      >
-        {n.label}
-      </button>
-    ))}
-  </div>
-  <div className="flex items-center gap-1 rounded-lg border border-stone-700 bg-stone-800/90 p-0.5">
-    <button
-      onClick={() => setViewMode('cards')}
-      className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-        viewMode === 'cards' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
-      }`}
-    >
-      Kaardid
-    </button>
-    <button
-      onClick={() => setViewMode('table')}
-      className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-        viewMode === 'table' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
-      }`}
-    >
-      Tabel
-    </button>
+             <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">{t.topResults}</span>
+            {[
+              { key: 'wn8' as SortKey, label: t.bestWn8, val: Math.max(0, ...filtered.map((r) => r.wn8 ?? 0)) },
+              { key: 'damage' as SortKey, label: t.avgDmgShort, val: Math.round(Math.max(0, ...filtered.map((r) => r.avgDirectDamage))) },
+              { key: 'assist' as SortKey, label: t.bestSpot, val: Math.round(Math.max(0, ...filtered.map((r) => Math.max(r.avgSpottingAssist, r.avgTrackAssist)))) },
+              { key: 'battles' as SortKey, label: t.mostBattles, val: Math.max(0, ...filtered.map((r) => r.battles)) },
+              { key: 'maxXp' as SortKey, label: t.recordXp, val: Math.max(0, ...filtered.map((r) => r.maxXp)) },
+              { key: 'maxFrags' as SortKey, label: t.recordFrags, val: Math.max(0, ...filtered.map((r) => r.maxFrags)) },
+            ].map((btn) => (
+              <button
+                key={btn.key}
+                onClick={() => { setSortKey(btn.key); setSortAsc(false); }}
+                className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-all ${
+                  sortKey === btn.key
+                    ? 'border-amber-400 bg-amber-950/50 text-amber-300'
+                    : 'border-stone-700 bg-stone-800/80 text-stone-300 hover:border-amber-500/50'
+                }`}
+              >
+                {btn.label}: <span className="text-amber-300">{fmtNum(btn.val)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-stone-800/80 pt-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">{t.nation}</span>
+              {NATIONS.map((n) => (
+                <button
+                  key={n.key}
+                  onClick={() => setNationFilter(nationFilter === n.key ? null : n.key)}
+                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-all ${
+                    nationFilter === n.key
+                      ? 'bg-amber-500 text-stone-950'
+                      : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+                  }`}
+                >
+                  {t.nations[n.key] ?? n.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1 rounded-lg border border-stone-700 bg-stone-800/90 p-0.5">
+              <button
+                onClick={() => setViewMode('cards')}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                  viewMode === 'cards' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
+                }`}
+              >
+                {t.cardsView}
+              </button>
+              <button
+                onClick={() => setViewMode('table')}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                  viewMode === 'table' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
+                }`}
+              >
+                {t.tableView}
+              </button>
   </div>
 </div>
 
@@ -1079,24 +1079,24 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             {/* tankide kaardid */}
             {filtered.length === 0 ? (
               <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-10 text-center text-stone-400">
-                Ühtegi tanki ei vasta otsingule ja filtritele.
-              </div>
-           ) : viewMode === 'table' ? (
-  <div className="overflow-x-auto rounded-xl border border-stone-800 bg-stone-900/70">
-    <table className="w-full text-left text-sm">
-     <thead className="border-b border-stone-800 bg-stone-950/60 text-xs uppercase text-stone-400">
-  <tr>
-    <th className="px-3 py-2.5">Tank</th>
-    <th className="px-2 py-2.5">Riik</th>
-    {[
-      { key: 'tier', label: 'Tase', align: 'text-left' },
-      { key: 'combined', label: 'GM', align: 'text-left' },
-      { key: 'battles', label: 'Lahingud', align: 'text-right' },
-      { key: 'winrate', label: 'Võidud', align: 'text-right' },
-      { key: 'damage', label: 'Keskm. dmg', align: 'text-right' },
-      { key: 'maxXp', label: 'Rekord XP', align: 'text-right' },
-      { key: 'wn8', label: 'WN8', align: 'text-right' },
-    ].map((col) => {
+                     {t.noTanksMatch}
+                  </div>
+                ) : viewMode === 'table' ? (
+                  <div className="overflow-x-auto rounded-xl border border-stone-800 bg-stone-900/70">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-stone-800 bg-stone-950/60 text-xs uppercase text-stone-400">
+                        <tr>
+                          <th className="px-3 py-2.5">{t.colTank}</th>
+                          <th className="px-2 py-2.5">{t.colNation}</th>
+                          {[
+                            { key: 'tier', label: t.colTier, align: 'text-left' },
+                            { key: 'combined', label: 'GM', align: 'text-left' },
+                            { key: 'battles', label: t.colBattles, align: 'text-right' },
+                            { key: 'winrate', label: t.colWins, align: 'text-right' },
+                            { key: 'damage', label: t.colAvgDmg, align: 'text-right' },
+                            { key: 'maxXp', label: t.colRecordXp, align: 'text-right' },
+                            { key: 'wn8', label: 'WN8', align: 'text-right' },
+                          ].map((col) => {
       const active = sortKey === col.key;
       return (
         <th
