@@ -52,6 +52,8 @@ const CLASS_NAMES: Record<Lang, Record<string, string>> = {
 
 export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
   const [open, setOpen] = useState(false);
+    const [openTier, setOpenTier] = useState<number | null>(null);
+  const [openClass, setOpenClass] = useState<string | null>(null);
   const t = TEXT[lang];
   const classLabels = CLASS_NAMES[lang];
 
