@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
-import { wn8Color } from '../wn8';
+import { computeTankWn8, wn8Color } from '../wn8';
+import type { TankStats } from '../types';
+import type { Wn8Exp } from '../api';
+
 
 type Row = {
   tankId: number;
