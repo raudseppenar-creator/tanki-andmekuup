@@ -360,13 +360,48 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
       saveLastSnapshot(player.account_id, stats);
 
         currentStatsRef.current = stats;
-              const existingSess = loadSession(player.account_id);
+                    const existingSess = loadSession(player.account_id);
       const todayKey = new Date().toISOString().slice(0, 10);
-      const isSameDay = existingSess && new Date((existingSess as any).startedAt ?? (existingSess as any).createdAt ?? Date.now()).toISOString().slice(0, 10) === todayKey;
+      const isSameDay =
+        existingSess &&
+        new Date(existingSess.startedAt ?? Date.now()).toISOString().slice(0, 10) === todayKey;
+
       if (isSameDay) {
         setSession(existingSess);
       } else {
-        setSession(saveSession(player.account_id, player.nickname, stats));
+        let midnightBase: TankStats[] | null = null;
+        if (supabase) {
+          const { data: snapRows } = await supabase
+            .from('daily_snapshots')
+            .select('snap_date, tanks')
+            .eq('account_id', player.account_id)
+            .lte('snap_date', todayKey)
+            .order('snap_date', { ascending: false })
+            .limit(2);
+
+          const rowsList = (snapRows ?? []) as { snap_date: string; tanks: Record<string, any> }[];
+          const baseRow = rowsList.find((r) => r.snap_date < todayKey) ?? rowsList[0];
+          if (baseRow?.tanks) {
+            midnightBase = Object.entries(baseRow.tanks).map(([tid, v]) => ({
+              tank_id: Number(tid),
+              battles: Number(v.b ?? 0),
+              wins: Number(v.w ?? 0),
+              damage_dealt: Number(v.d ?? 0),
+              frags: Number(v.f ?? 0),
+              spotted: Number(v.s ?? 0),
+              dropped_capture_points: 0,
+              damage_assisted_radio: Number(v.a ?? 0),
+              damage_assisted_track: 0,
+              marksOnGun: 0,
+            }));
+          }
+        }
+        const created = saveSession(player.account_id, player.nickname, midnightBase ?? stats);
+        if (midnightBase) {
+          created.startedAt = `${todayKey}T00:00:00.000Z`;
+          localStorage.setItem(`wot-session-snapshot-${player.account_id}`, JSON.stringify(created));
+        }
+        setSession(created);
       }
 
         if (supabase) {
