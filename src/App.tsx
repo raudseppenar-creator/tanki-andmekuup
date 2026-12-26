@@ -15,6 +15,7 @@ import TankModal from './components/TankModal';
 import Wn8Modal from './components/Wn8Modal';
 import StatsOverview from './components/StatsOverview';
 import { computeTankWn8, wn8Color, wn8Label } from './wn8';
+import { LANGS, TRANSLATIONS, type Lang } from './i18n';
 import { loadSession, saveSession, clearSession, sessionDeltas, type SessionSnapshot } from './session';
 import { clearBattleLog, detectAndSaveNewBattles, saveLastSnapshot, getLastSnapshot, type BattleLogEntry } from './battleLog';
 import { ROMAN, TYPE_LABELS, fmtNum } from './utils';
@@ -49,6 +50,9 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 
 export default function App() {
   const [nickname, setNickname] = useState('');
+    const [lang, setLang] = useState<Lang>(() => (localStorage.getItem('lang') as Lang) || 'et');
+  const t = TRANSLATIONS[lang];
+  const changeLang = (l: Lang) => { setLang(l); localStorage.setItem('lang', l); };
   const [status, setStatus] = useState<Status>('idle');
   const [playerName, setPlayerName] = useState('');
   const [rows, setRows] = useState<TankRow[]>([]);
@@ -524,17 +528,19 @@ const [autoRefresh, setAutoRefresh] = useState(true);
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.12),transparent_60%)]" />
       </div>
          <div className="relative z-10 mx-auto max-w-7xl px-4 py-10">
-        {/* päis */}
+               <div className="mb-4 flex justify-end gap-1">
+          {LANGS.map((item) => (
+            <button key={item.key} onClick={() => changeLang(item.key)} className={`rounded px-2.5 py-1 text-xs font-bold ${lang === item.key ? 'bg-amber-500 text-stone-950' : 'bg-stone-900 text-stone-400'}`}>
+              {item.label}
+            </button>
+          ))}
+        </div>
         <header className="mb-8 text-center">
           <div className="mb-2 flex items-center justify-center gap-3">
             <Crosshair className="h-8 w-8 text-amber-400" />
-            <h1 className="font-cinzel text-4xl font-bold tracking-wide text-amber-300">
-              Tanki Andmekuup
-            </h1>
+            <h1 className="font-cinzel text-4xl font-bold tracking-wide text-amber-300">{t.title}</h1>
           </div>
-          <p className="text-sm text-stone-400">
-            World of Tanks EU statistika ja Gunmarki jälgimine
-          </p>
+          <p className="text-sm text-stone-400">{t.subtitle}</p>
         </header>
 
         {/* otsing */}
@@ -547,22 +553,22 @@ const [autoRefresh, setAutoRefresh] = useState(true);
         >
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500" />
-            <input
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              placeholder="Sisesta mängija hüüdnimi…"
-              className="w-full rounded-lg border border-stone-700 bg-stone-900/80 py-3 pl-11 pr-4 text-stone-100 placeholder-stone-500 outline-none transition-colors focus:border-amber-500/70 focus:ring-1 focus:ring-amber-500/40"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={status === 'loading' || !nickname.trim()}
-            className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-600 to-amber-500 px-6 py-3 font-semibold text-stone-950 transition-all hover:brightness-110 disabled:opacity-50"
-          >
-            {status === 'loading' ? <Loader2 className="h-5 w-5 animate-spin" /> : <Swords className="h-5 w-5" />}
-            Otsi
-          </button>
-        </form>
+                     <input
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            placeholder={t.searchPlaceholder}
+            className="w-full rounded-lg border border-stone-700 bg-stone-900/80 py-3 pl-11 pr-4 text-stone-100 placeholder-stone-500 outline-none transition-colors focus:border-amber-500/70 focus:ring-1 focus:ring-amber-500/40"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={status === 'loading' || !nickname.trim()}
+          className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-600 to-amber-500 px-6 py-3 font-semibold text-stone-950 transition-all hover:brightness-110 disabled:opacity-50"
+        >
+          {status === 'loading' ? <Loader2 className="h-5 w-5 animate-spin" /> : <Swords className="h-5 w-5" />}
+          {t.searchBtn}
+        </button>
+      </form>
 
         {/* sessiooni juhtnupud */}
         {status === 'ok' && (
@@ -792,12 +798,12 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-cinzel text-2xl font-bold text-stone-100">
                 {playerName}
-                <span className="ml-2 text-sm font-normal text-stone-400">
-                  {filtered.length} / {rows.length} tanki
+                               <span className="ml-2 text-sm font-normal text-stone-400">
+                  {filtered.length} / {rows.length} {t.tanksCount}
                 </span>
-              </h2>              <div className="flex items-center gap-2 text-sm">
+              </h2> <div className="flex items-center gap-2 text-sm">
                 <label htmlFor="sort" className="text-stone-400">
-                  Järjesta:
+                  {t.sortBy}
                 </label>
                 <select
                   id="sort"
@@ -815,13 +821,13 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                   onClick={() => setSortAsc((v) => !v)}
                   className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1.5 text-stone-300 transition-colors hover:border-amber-500/60 hover:text-amber-300"
                 >
-                  {sortAsc ? '↑ Kasvav' : '↓ Kahanev'}
+                   {sortAsc ? t.asc : t.desc}
                 </button>
               </div>
             </div>
 
             {/* üldstatistika kaardid */}
-              <StatsOverview rows={rows} accountId={accountIdRef.current} rawStats={currentStatsRef.current} wn8Exp={wn8ExpRef.current} />
+                     <StatsOverview rows={rows} accountId={accountIdRef.current} rawStats={currentStatsRef.current} wn8Exp={wn8ExpRef.current} lang={lang} />
             {summary && (
               <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
                <div
@@ -829,7 +835,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           title="Kliki, et avada WN8 ajaloo graafik"
           className="cursor-pointer rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center transition-all hover:border-amber-500/60 hover:bg-stone-900"
         >
-  <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Üldine WN8</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-stone-400">{t.overallWn8}</p>
   <p className={`mt-1 inline-block rounded-lg px-3 py-1 font-cinzel text-2xl font-bold ${wn8Color(summary.wn8)}`}>
     {summary.wn8 ?? '—'}
   </p>
