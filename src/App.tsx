@@ -808,37 +808,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                                <span className="ml-2 text-sm font-normal text-stone-400">
                   {filtered.length} / {rows.length} {t.tanksCount}
                 </span>
-              </h2> <div className="flex items-center gap-2 text-sm">
-                <label htmlFor="sort" className="text-stone-400">
-                  {t.sortBy}
-                </label>
-                <select
-                  id="sort"
-                  value={sortKey}
-                  onChange={(e) => setSortKey(e.target.value as SortKey)}
-                  className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1.5 text-stone-200 outline-none focus:border-amber-500/70"
-                >
-                                    {[
-                    { key: 'combined', label: t.sortCombined },
-                    { key: 'battles', label: t.sortBattles },
-                    { key: 'damage', label: t.sortDamage },
-                    { key: 'tier', label: t.sortTier },
-                    { key: 'wn8', label: 'WN8' },
-                    { key: 'winrate', label: t.sortWinrate },
-                                      { key: 'lastMark', label: lang === 'en' ? '3rd Mark time' : lang === 'ru' ? 'Время 3-й отметки' : '3. margi aeg' },
-                  ].map((o) => (
-                    <option key={o.key} value={o.key}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  onClick={() => setSortAsc((v) => !v)}
-                  className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1.5 text-stone-300 transition-colors hover:border-amber-500/60 hover:text-amber-300"
-                >
-                   {sortAsc ? t.asc : t.desc}
-                </button>
-              </div>
+                           </h2>
             </div>
 
             {/* üldstatistika kaardid */}
@@ -1062,25 +1032,57 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-1 rounded-lg border border-stone-700 bg-stone-800/90 p-0.5">
-              <button
-                onClick={() => setViewMode('cards')}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                  viewMode === 'cards' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
-                }`}
-              >
-                {t.cardsView}
-              </button>
-              <button
-                onClick={() => setViewMode('table')}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                  viewMode === 'table' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
-                }`}
-              >
-                {t.tableView}
-              </button>
-  </div>
-</div>
+                        <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 text-xs">
+                <label htmlFor="sort" className="font-semibold uppercase tracking-wider text-stone-400">
+                  {t.sortBy}
+                </label>
+                <select
+                  id="sort"
+                  value={sortKey}
+                  onChange={(e) => setSortKey(e.target.value as SortKey)}
+                  className="rounded-md border border-stone-700 bg-stone-800 px-2 py-1 text-stone-200 outline-none focus:border-amber-500/70"
+                >
+                  {[
+                    { key: 'combined', label: t.sortCombined },
+                    { key: 'battles', label: t.sortBattles },
+                    { key: 'damage', label: t.sortDamage },
+                    { key: 'tier', label: t.sortTier },
+                    { key: 'wn8', label: 'WN8' },
+                    { key: 'winrate', label: t.sortWinrate },
+                    { key: 'lastMark', label: lang === 'en' ? '3rd Mark time' : lang === 'ru' ? 'Время 3-й отметки' : '3. margi aeg' },
+                  ].map((o) => (
+                    <option key={o.key} value={o.key}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  onClick={() => setSortAsc((v) => !v)}
+                  className="rounded-md border border-stone-700 bg-stone-800 px-2 py-1 text-stone-300 transition-colors hover:border-amber-500/60 hover:text-amber-300"
+                >
+                  {sortAsc ? t.asc : t.desc}
+                </button>
+              </div>
+              <div className="flex items-center gap-1 rounded-lg border border-stone-700 bg-stone-800/90 p-0.5">
+                <button
+                  onClick={() => setViewMode('cards')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                    viewMode === 'cards' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
+                  }`}
+                >
+                  {t.cardsView}
+                </button>
+                <button
+                  onClick={() => setViewMode('table')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                    viewMode === 'table' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
+                  }`}
+                >
+                  {t.tableView}
+                </button>
+              </div>
+            </div>
 
             </div>
 
