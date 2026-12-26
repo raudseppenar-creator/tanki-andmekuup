@@ -46,7 +46,7 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
       w: item.wins,
       d: Math.round(item.avgDirectDamage * item.battles),
       a: Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles),
-      f: Math.round(item.fragsPerBattle * item.battles),
+       f: Math.round(((item as any).avgFrags ?? item.fragsPerBattle ?? 0) * item.battles),
     }));
 
     (async () => {
@@ -62,7 +62,7 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
     const wins = rows.reduce((a, r) => a + r.wins, 0);
     const dmg = rows.reduce((a, r) => a + r.avgDirectDamage * r.battles, 0);
     const ast = rows.reduce((a, r) => a + (r.avgSpottingAssist + r.avgTrackAssist) * r.battles, 0);
-     const frags = rows.reduce((a, r) => a + (r.fragsPerBattle ?? 0) * r.battles, 0);
+    const frags = rows.reduce((a, r) => a + ((r as any).avgFrags ?? r.fragsPerBattle ?? 0) * r.battles, 0);
     const tier = rows.reduce((a, r) => a + r.tier * r.battles, 0);
     const wn8Rows = rows.filter((r) => r.wn8 !== null);
     const wn8Battles = wn8Rows.reduce((a, r) => a + r.battles, 0);
@@ -102,7 +102,7 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
       totW += Math.max(0, item.wins - (old ? old.w : 0));
       totD += Math.max(0, Math.round(item.avgDirectDamage * item.battles) - (old ? old.d : 0));
       totA += Math.max(0, Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles) - (old ? old.a : 0));
-      totF += Math.max(0, Math.round(item.fragsPerBattle * item.battles) - (old ? old.f : 0));
+            totF += Math.max(0, Math.round(((item as any).avgFrags ?? item.fragsPerBattle ?? 0) * item.battles) - (old ? old.f : 0));
       totTier += item.tier * diff;
       if (item.wn8 !== null) {
         wn8Acc += item.wn8 * diff;
