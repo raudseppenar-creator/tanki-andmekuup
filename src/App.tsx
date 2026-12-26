@@ -867,6 +867,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
             <div
               key={z.min}
               style={{ width: `${((z.max - z.min) / topMax) * 100}%` }}
+                                          title={`${z.nextLabel}: ${fmtNum(z.min)}–${fmtNum(z.max - 1)} WN8`}
               className={`h-full opacity-80 first:rounded-l-full last:rounded-r-full ${z.color}`}
             />
           ))}
