@@ -937,7 +937,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
               rows={rows}
               moeReqs={moeReqs}
               achievements={achievements}
-              accountId={account.account_id}
+                            accountId={summary?.account_id ?? 0}
               lang={lang}
               onSelectTank={setSelectedTank}
             />
