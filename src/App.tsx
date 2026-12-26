@@ -14,6 +14,7 @@ import TankCard from './components/TankCard';
 import TankModal from './components/TankModal';
 import Wn8Modal from './components/Wn8Modal';
 import StatsOverview from './components/StatsOverview';
+import GunmarkHub from './components/GunmarkHub';
 import { computeTankWn8, wn8Color, wn8Label } from './wn8';
 import { LANGS, TRANSLATIONS, type Lang } from './i18n';
 import { loadSession, saveSession, clearSession, sessionDeltas, type SessionSnapshot } from './session';
@@ -932,7 +933,14 @@ const [autoRefresh, setAutoRefresh] = useState(true);
     </div>
   );
 })()}
-
+            <GunmarkHub
+              rows={rows}
+              moeReqs={moeReqs}
+              achievements={achievements}
+              accountId={player.account_id}
+              lang={lang}
+              onSelectTank={setSelectedTank}
+            />
             {/* filtririba */}
             <div className="mb-6 rounded-xl border border-stone-800 bg-stone-900/60 p-3">
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
