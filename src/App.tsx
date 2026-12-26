@@ -37,7 +37,7 @@ const NATIONS: { key: string; label: string }[] = [
   { key: 'italy', label: 'Itaalia' },
 ];
 const NATION_LABELS: Record<string, string> = Object.fromEntries(NATIONS.map((n) => [n.key, n.label]));
-type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxXp' | 'maxFrags';
+type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxXp' | 'maxFrags' | 'lastMark';
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'combined', label: 'Kombineeritud kahju' },
@@ -400,13 +400,20 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           return (Math.max(a.avgSpottingAssist, a.avgTrackAssist) - Math.max(b.avgSpottingAssist, b.avgTrackAssist)) * dir;
         case 'maxXp':
           return (a.maxXp - b.maxXp) * dir;
-                  case 'maxFrags':
+                          case 'maxFrags':
           return (a.maxFrags - b.maxFrags) * dir;
+        case 'lastMark': {
+          const aTime = achievements.find((x) => x.tank_id === a.tank_id && x.mark_level === 3)?.achieved_at ?? '';
+          const bTime = achievements.find((x) => x.tank_id === b.tank_id && x.mark_level === 3)?.achieved_at ?? '';
+          if (!aTime && !bTime) return (a.marksOnGun - b.marksOnGun) * dir;
+          if (!aTime) return 1;
+          if (!bTime) return -1;
+          return aTime.localeCompare(bTime) * dir;
+        }
       }
     });
     return list;
-    }, [rows, searchText, tierFilter, typeFilter, markFilter, nationFilter, sortKey, sortAsc]);
-
+  }, [rows, searchText, tierFilter, typeFilter, markFilter, nationFilter, sortKey, sortAsc, achievements]);
 
   const toggleTier = (t: number) =>
     setTierFilter((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
@@ -818,6 +825,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                     { key: 'tier', label: t.sortTier },
                     { key: 'wn8', label: 'WN8' },
                     { key: 'winrate', label: t.sortWinrate },
+                                      { key: 'lastMark', label: lang === 'en' ? '3rd Mark time' : lang === 'ru' ? 'Время 3-й отметки' : '3. margi aeg' },
                   ].map((o) => (
                     <option key={o.key} value={o.key}>
                       {o.label}
