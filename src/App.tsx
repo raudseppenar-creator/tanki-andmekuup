@@ -578,14 +578,14 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                 onClick={startSession}
                 className="flex items-center gap-2 rounded-lg border border-emerald-600/60 bg-emerald-950/40 px-4 py-2 text-sm font-semibold text-emerald-300 transition-all hover:border-emerald-400 hover:bg-emerald-900/40"
               >
-                <Play className="h-4 w-4" />
-                Alusta uut sessiooni
+                              <Play className="h-4 w-4" />
+                {t.startSession}
               </button>
             ) : (
               <>
                 <span className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-950/30 px-4 py-2 text-sm text-amber-200">
                   <Timer className="h-4 w-4" />
-                  Sessioon alates{' '}
+                  {t.sessionSince}{' '}
                   {new Date(session.startedAt).toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' })}
                 </span>
                 <button
@@ -593,7 +593,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                   className="flex items-center gap-2 rounded-lg border border-stone-600/60 bg-stone-800/70 px-4 py-2 text-sm font-semibold text-stone-300 transition-all hover:border-rose-500/60 hover:text-rose-300"
                 >
                   <RotateCcw className="h-4 w-4" />
-                  Lähtesta sessioon
+                  {t.resetSession}
                 </button>
               </>
             )}
@@ -603,9 +603,8 @@ const [autoRefresh, setAutoRefresh] = useState(true);
               className="flex items-center gap-2 rounded-lg border border-stone-600/60 bg-stone-800/70 px-4 py-2 text-sm font-semibold text-stone-300 transition-all hover:border-amber-500/60 hover:text-amber-300 disabled:opacity-50"
             >
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-              Värskenda andmeid
+              {t.refreshData}
             </button>
-          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-stone-700 bg-stone-900/80 px-3 py-2 text-sm text-stone-300 transition-colors hover:border-amber-500/60">
             <input
               type="checkbox"
               checked={autoRefresh}
@@ -631,39 +630,38 @@ const [autoRefresh, setAutoRefresh] = useState(true);
 
           return (
             <div className="mx-auto mb-6 max-w-3xl rounded-xl border border-amber-500/30 bg-amber-950/10 p-4">
-              <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wider text-amber-300">
-                Tänase sessiooni tulemused
-              </p>
-              
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                <div className="rounded-lg bg-stone-900/70 p-3 text-center">
-                  <p className="text-[11px] uppercase tracking-wider text-stone-400">Lahingud</p>
-                  <p className="font-cinzel text-xl font-bold text-stone-100">+{sessionInfo.battles}</p>
-                </div>
-                <div className="rounded-lg bg-stone-900/70 p-3 text-center">
-                  <p className="text-[11px] uppercase tracking-wider text-stone-400">Keskmine Tier</p>
-                  <p className="font-cinzel text-xl font-bold text-sky-300">{avgSessionTier}</p>
-                </div>
-                <div className="rounded-lg bg-stone-900/70 p-3 text-center">
-                  <p className="text-[11px] uppercase tracking-wider text-stone-400">Võiduprotsent</p>
-                  <p className="font-cinzel text-xl font-bold text-emerald-400">{sessionInfo.winRate.toFixed(0)}%</p>
-                </div>
-                <div className="rounded-lg bg-stone-900/70 p-3 text-center">
-                  <p className="text-[11px] uppercase tracking-wider text-stone-400">Keskmine kahju</p>
-                  <p className="font-cinzel text-xl font-bold text-amber-300">{fmtNum(sessionInfo.avgDamage)}</p>
-                </div>
-                <div className="col-span-2 rounded-lg bg-stone-900/70 p-3 text-center sm:col-span-1">
-                  <p className="text-[11px] uppercase tracking-wider text-stone-400">WN8</p>
-                  <p className={`inline-block rounded px-2 font-cinzel text-xl font-bold ${wn8Color(sessionWn8Total)}`}>
-                    {sessionWn8Total ?? '—'}
-                  </p>
-                </div>
-              </div>
+                          <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wider text-amber-300">
+              {t.todaySession}
+            </p>
 
-              {sessionTanks.length > 0 && (
-                <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-amber-500/20 pt-3 text-xs">
-                  <span className="text-stone-400">Mängitud tankid:</span>
-                  {sessionTanks.map(({ row: r, delta: d }) => {
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                <p className="text-[11px] uppercase tracking-wider text-stone-400">{t.battles}</p>
+                <p className="font-cinzel text-xl font-bold text-stone-100">+{sessionInfo.battles}</p>
+              </div>
+              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                <p className="text-[11px] uppercase tracking-wider text-stone-400">{t.avgTier}</p>
+                <p className="font-cinzel text-xl font-bold text-sky-300">{avgSessionTier}</p>
+              </div>
+              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                <p className="text-[11px] uppercase tracking-wider text-stone-400">{t.winRate}</p>
+                <p className="font-cinzel text-xl font-bold text-emerald-400">{sessionInfo.winRate.toFixed(0)}%</p>
+              </div>
+              <div className="rounded-lg bg-stone-900/70 p-3 text-center">
+                <p className="text-[11px] uppercase tracking-wider text-stone-400">{t.avgDamage}</p>
+                <p className="font-cinzel text-xl font-bold text-amber-300">{fmtNum(sessionInfo.avgDamage)}</p>
+              </div>
+              <div className="col-span-2 rounded-lg bg-stone-900/70 p-3 text-center sm:col-span-1">
+                <p className="text-[11px] uppercase tracking-wider text-stone-400">WN8</p>
+                <p className={`inline-block rounded px-2 font-cinzel text-xl font-bold ${wn8Color(sessionWn8Total)}`}>
+                  {sessionWn8Total ?? '-'}
+                </p>
+              </div>
+            </div>
+
+            {sessionTanks.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-amber-500/20 pt-3 text-xs">
+                <span className="text-stone-400">{t.playedTanks}</span>
                     const tankWn8 = sessionWn8ByTank.get(r.tank_id);
                     const avgDmg = Math.round(d.damage / d.battles);
                     return (
@@ -689,16 +687,16 @@ const [autoRefresh, setAutoRefresh] = useState(true);
               {battleLog.length > 0 && (
                 <div className="mt-3 border-t border-amber-500/20 pt-3">
                  <div className="mb-2 flex items-center justify-between">
-  <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-    Viimased lahingud ({battleLog.length})
-  </span>
-  <button
-    onClick={() => { clearBattleLog(); setBattleLog([]); }}
-    className="text-[11px] text-rose-400 hover:underline"
-  >
-    Tühjenda
-  </button>
-</div>
+                   <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                    {t.recentBattles} ({battleLog.length})
+                  </span>
+                  <button
+                    onClick={() => { clearBattleLog(); setBattleLog([]); }}
+                    className="text-[11px] text-rose-400 hover:underline"
+                  >
+                    {t.clear}
+                  </button>
+                </div>
 
                   <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-xs">
                     {battleLog.map((b) => {
@@ -723,7 +721,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                                   : 'bg-rose-950 text-rose-400 border border-rose-700/50'
                               }`}
                             >
-                              {b.battles > 1 ? `${b.battles} lahingut` : isWin ? 'Võit' : 'Kaotus'}
+                                                       {b.battles > 1 ? `${b.battles} ${t.battles.toLowerCase()}` : isWin ? t.win : t.loss}
                             </span>
                             <span className="text-amber-400/80">T{b.tier}</span>
                             <span className="font-semibold text-stone-200">{b.tank_name}</span>
