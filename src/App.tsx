@@ -891,25 +891,26 @@ const [autoRefresh, setAutoRefresh] = useState(true);
   })()}
 </div>
 
-                <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
-                  <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Võiduprotsent</p>
-                  <p className="mt-1 font-cinzel text-2xl font-bold text-emerald-400">
-                    {summary.winRate.toFixed(1)}%
-                  </p>
-                  <p className="mt-1 text-xs text-stone-500">{fmtNum(summary.wins)} võitu</p>
-                </div>
-                <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
-                  <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Lahinguid</p>
-                  <p className="mt-1 font-cinzel text-2xl font-bold text-stone-100">{fmtNum(summary.battles)}</p>
-                  <p className="mt-1 text-xs text-stone-500">kõikidel tankidel</p>
-                </div>
-                <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
-                  <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Keskmine kahju</p>
-                  <p className="mt-1 font-cinzel text-2xl font-bold text-amber-300">
-                    {fmtNum(summary.avgDamage)}
-                  </p>
-                  <p className="mt-1 text-xs text-stone-500">otsest kahju lahingu kohta</p>
-                </div>
+                            <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
+              <p className="text-xs font-medium uppercase tracking-wider text-stone-400">{t.winRate}</p>
+              <p className="mt-1 font-cinzel text-2xl font-bold text-emerald-400">
+                {summary.winRate.toFixed(1)}%
+              </p>
+              <p className="mt-1 text-xs text-stone-500">{fmtNum(summary.wins)} {t.winsSuffix}</p>
+            </div>
+            <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
+              <p className="text-xs font-medium uppercase tracking-wider text-stone-400">{t.battlesLabel}</p>
+              <p className="mt-1 font-cinzel text-2xl font-bold text-stone-100">{fmtNum(summary.battles)}</p>
+              <p className="mt-1 text-xs text-stone-500">{t.allTanks}</p>
+            </div>
+            <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 text-center">
+              <p className="text-xs font-medium uppercase tracking-wider text-stone-400">{t.avgDamage}</p>
+              <p className="mt-1 font-cinzel text-2xl font-bold text-amber-300">
+                {fmtNum(summary.avgDamage)}
+              </p>
+              <p className="mt-1 text-xs text-stone-500">{t.directDmgSub}</p>
+            </div>
+
               </div>
             )}
 {(() => {
