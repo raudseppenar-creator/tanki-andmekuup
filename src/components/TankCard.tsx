@@ -237,7 +237,6 @@ export default function TankCard({
                 )}
               </div>
             </div>
-          )}
         </div>
       </div>
 
