@@ -15,6 +15,7 @@ import TankModal from './components/TankModal';
 import Wn8Modal from './components/Wn8Modal';
 import StatsOverview from './components/StatsOverview';
 import GunmarkHub from './components/GunmarkHub';
+import TierClassStats from './components/TierClassStats';
 import { computeTankWn8, wn8Color, wn8Label } from './wn8';
 import { LANGS, TRANSLATIONS, type Lang } from './i18n';
 import { loadSession, saveSession, clearSession, sessionDeltas, type SessionSnapshot } from './session';
@@ -955,6 +956,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
               lang={lang}
               onSelectTank={setSelectedTank}
             />
+                        <TierClassStats rows={rows} lang={lang} onSelectTank={setSelectedTank} />
             {/* filtririba */}
             <div className="mb-6 rounded-xl border border-stone-800 bg-stone-900/60 p-3">
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
