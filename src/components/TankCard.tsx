@@ -6,7 +6,7 @@ import { battlesAfterPreviousMark } from '../gunmarks';
 import Stars from './Stars';
 import { ROMAN, TYPE_LABELS, fmtNum, typeAccent } from '../utils';
 import { wn8Color, wn8Label } from '../wn8';
-
+import { TRANSLATIONS, type Lang } from '../i18n';
 type Props = {
   row: TankRow;
   target: string;
@@ -18,6 +18,7 @@ type Props = {
   sessionCombined: number | null;
   sessionWn8: number | null;
   sessionTarget: number | null;
+    lang?: Lang;
   achievements: GunmarkAchievement[];
   onSaveThirdMark: (input: {
     tankId: number;
@@ -67,10 +68,11 @@ export default function TankCard({
   sessionCombined,
   sessionWn8,
   sessionTarget,
-  achievements,
+    achievements,
   onSaveThirdMark,
+  lang = 'et',
 }: Props) {
-  const thirdMark = achievements.find((a) => a.mark_level === 3) ?? null;
+  const t = TRANSLATIONS[lang];
   const secondMark = achievements.find((a) => a.mark_level === 2) ?? null;
   const battlesSinceSecond = battlesAfterPreviousMark(achievements, 3);
   const [editingMark, setEditingMark] = useState(false);
