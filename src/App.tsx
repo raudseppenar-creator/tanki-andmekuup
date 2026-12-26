@@ -1115,6 +1115,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                           {[
                             { key: 'tier', label: t.colTier, align: 'text-left' },
                             { key: 'combined', label: 'GM', align: 'text-left' },
+                           { key: 'moe95', label: lang === 'en' ? '3rd GM (95%)' : lang === 'ru' ? '3-я отм. (95%)' : '3. GM (95%)', align: 'text-right' },
                             { key: 'battles', label: t.colBattles, align: 'text-right' },
                             { key: 'winrate', label: t.colWins, align: 'text-right' },
                             { key: 'damage', label: t.colAvgDmg, align: 'text-right' },
@@ -1156,6 +1157,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             <td className="px-2 py-2 text-xs text-stone-400">{NATION_LABELS[row.nation] ?? row.nation}</td>
             <td className="px-2 py-2 font-bold text-amber-400">{ROMAN[row.tier - 1]}</td>
             <td className="px-2 py-2 text-amber-300">{row.marksOnGun > 0 ? `${row.marksOnGun}/3` : '—'}</td>
+            <td className="px-2 py-2 text-right tabular-nums text-amber-300/90">{moeReqs.get(row.tank_id)?.mark95 ? fmtNum(Math.round(moeReqs.get(row.tank_id)!.mark95!)) : '—'}</td>
             <td className="px-2 py-2 text-right tabular-nums">{fmtNum(row.battles)}</td>
             <td className="px-2 py-2 text-right tabular-nums text-emerald-400">{row.winRate.toFixed(1)}%</td>
             <td className="px-2 py-2 text-right tabular-nums text-amber-300">{fmtNum(Math.round(row.avgDirectDamage))}</td>
