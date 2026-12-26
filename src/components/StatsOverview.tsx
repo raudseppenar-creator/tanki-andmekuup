@@ -7,6 +7,7 @@ import { TRANSLATIONS, type Lang } from '../i18n';
 
 type Row = {
   tankId: number;
+  name?: string;
   battles: number;
   tier: number;
   wins: number;
@@ -26,6 +27,7 @@ type PeriodStats = {
   avgAssist: string;
   avgComb: string;
   frags: string;
+  tanks?: { id: number; name: string; tier: number; battles: number; wn8: number | null; winPct: string; avgDmg: number; avgAst: number; frags: string }[];
 };
 
 const PERIODS: { key: string; labelKey: keyof typeof TRANSLATIONS.et; days: number }[] = [
@@ -52,6 +54,7 @@ export default function StatsOverview({
 }) {
   const t = TRANSLATIONS[lang];
     const [historyList, setHistoryList] = useState<{ snap_date: string; tanks: any[] }[]>([]);
+  const [openPeriod, setOpenPeriod] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabase || !accountId || rows.length < 10) return;
