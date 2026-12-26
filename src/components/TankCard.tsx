@@ -73,6 +73,7 @@ export default function TankCard({
   lang = 'et',
 }: Props) {
   const t = TRANSLATIONS[lang];
+    const thirdMark = achievements.find((a) => a.mark_level === 3) ?? null;
   const secondMark = achievements.find((a) => a.mark_level === 2) ?? null;
   const battlesSinceSecond = battlesAfterPreviousMark(achievements, 3);
   const [editingMark, setEditingMark] = useState(false);
@@ -206,68 +207,7 @@ export default function TankCard({
                 {fmtNum(row.avgDirectDamage)}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span>Spotting abikahju</span>
-              <span className="font-semibold text-stone-200 tabular-nums">
-                {fmtNum(row.avgSpottingAssist)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span>Tracking abikahju</span>
-              <span className="font-semibold text-stone-200 tabular-nums">
-                {fmtNum(row.avgTrackAssist)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="flex items-center gap-1">
-                <Trophy className="h-3 w-3 text-emerald-400" />
-                Võiduprotsent
-              </span>
-              <span className="font-semibold text-emerald-300 tabular-nums">{row.winRate.toFixed(1)}%</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="flex items-center gap-1">
-                <Swords className="h-3 w-3 text-rose-300" />
-                Frags / lahing
-              </span>
-              <span className="font-semibold text-stone-200 tabular-nums">{row.avgFrags.toFixed(2)}</span>
-            </div>
-                            <div className="flex justify-between">
-                  <span>Rekord XP</span>
-                  <span className="font-semibold text-amber-300 tabular-nums">{fmtNum(row.maxXp)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Rekord fragid</span>
-                  <span className="font-semibold text-amber-300 tabular-nums">{row.maxFrags}</span>
-                </div>
-          </div>
-
-          <div className="mt-2 flex items-center justify-between rounded-lg bg-olive-900/40 px-3 py-1.5 ring-1 ring-olive-500/20">
-            <span className="text-xs font-medium text-olive-200">Keskmine kombineeritud kahju</span>
-            <span className="font-cinzel text-base font-bold text-amber-300 tabular-nums">
-              {fmtNum(row.combinedDamage)}
-            </span>
-          </div>
-
-          <div className="mt-2 flex items-center gap-2">
-            <Flag className="h-3.5 w-3.5 text-stone-500" />
-            <span
-              className={`rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${wn8Color(row.wn8)}`}
-              title={`Tanki WN8 (${wn8Label(row.wn8)})`}
-            >
-              WN8: {row.wn8 ?? '—'}
-            </span>
-            <span className="text-xs text-stone-500">{wn8Label(row.wn8)}</span>
-          </div>
-
-          {sessionBattles !== null && sessionCombined !== null && (
-            <div className="mt-3 rounded-lg border border-sky-700/40 bg-sky-950/30 px-3 py-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-sky-300">Täna: +{sessionBattles} lahingut</span>
-                <span className="text-xs tabular-nums text-stone-300">
-                  keskmine combined: <span className="font-bold text-sky-200">{fmtNum(sessionCombined)}</span>
-                </span>
-              </div>
+              const thirdMark = achievements.find((a) => a.mark_level === 3) ?? null;
               <div className="mt-1 flex items-center justify-between">
                 {sessionWn8 !== null ? (
                   <span className={`rounded px-1.5 text-[11px] font-bold tabular-nums ${wn8Color(sessionWn8)}`}>
