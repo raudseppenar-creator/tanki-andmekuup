@@ -80,7 +80,7 @@ const LABELS = {
   },
 } as const;
 
-export default function GunmarkHub({ rows, moeReqs, achievements, favoriteIds, onToggleFavorite, lang, onSelectTank }: Props) {
+export default function GunmarkHub({ rows, moeReqs, achievements, favoriteIds = [], onToggleFavorite, lang, onSelectTank }: Props) {
   const t = LABELS[lang];
   const [selectedToAdd, setSelectedToAdd] = useState<string>('');
   const [showAllHof, setShowAllHof] = useState(false);
