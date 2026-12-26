@@ -120,24 +120,49 @@ export default function StatsOverview({
     const minDate = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
     const inWindow = historyList.filter((entry) => entry.snap_date >= minDate);
     const baseline = inWindow.length > 0 ? inWindow[0] : historyList[0];
-    const baseMap = new Map<number, any>(baseline.tanks.map((t: any) => [t.id, t]));
+       const baseMap = new Map<number, any>(baseline.tanks.map((t: any) => [t.id, t]));
+    const rawMap = new Map<number, TankStats>(rawStats.map((rs) => [rs.tank_id, rs]));
 
     let totB = 0, totW = 0, totD = 0, totA = 0, totF = 0, totTier = 0, wn8Acc = 0, wn8Count = 0;
 
-       for (const item of rows) {
-            const tid = Number((item as any).tankId ?? (item as any).tank_id ?? (item as any).id ?? 0);
+    for (const item of rows) {
+      const tid = Number((item as any).tankId ?? (item as any).tank_id ?? (item as any).id ?? 0);
       const old = baseMap.get(tid);
       if (!old) continue;
       const diff = item.battles - old.b;
       if (diff <= 0) continue;
+      const dWins = Math.max(0, item.wins - (old.w ?? 0));
+      const dDmg = Math.max(0, Math.round(item.avgDirectDamage * item.battles) - (old.d ?? 0));
+      const dAst = Math.max(0, Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles) - (old.a ?? 0));
+      const dFrags = Math.max(0, Math.round(((item as any).avgFrags ?? item.fragsPerBattle ?? 0) * item.battles) - (old.f ?? 0));
+      const rs = rawMap.get(tid);
+      const dSpot = rs && typeof old.s === 'number' ? Math.max(0, rs.spotted - old.s) : 0;
+
       totB += diff;
-      totW += Math.max(0, item.wins - (old ? old.w : 0));
-      totD += Math.max(0, Math.round(item.avgDirectDamage * item.battles) - (old ? old.d : 0));
-      totA += Math.max(0, Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles) - (old ? old.a : 0));
-            totF += Math.max(0, Math.round(((item as any).avgFrags ?? item.fragsPerBattle ?? 0) * item.battles) - (old ? old.f : 0));
+      totW += dWins;
+      totD += dDmg;
+      totA += dAst;
+      totF += dFrags;
       totTier += item.tier * diff;
-      if (item.wn8 !== null) {
-        wn8Acc += item.wn8 * diff;
+
+      const periodTankWn8 = computeTankWn8(
+        {
+          tank_id: tid,
+          battles: diff,
+          wins: dWins,
+          damage_dealt: dDmg,
+          frags: dFrags,
+          spotted: dSpot,
+          dropped_capture_points: 0,
+          damage_assisted_radio: dAst,
+          damage_assisted_track: 0,
+          marksOnGun: 0,
+        },
+        wn8Exp.get(tid)
+      );
+      const w = periodTankWn8 ?? item.wn8;
+      if (w !== null) {
+        wn8Acc += w * diff;
         wn8Count += diff;
       }
     }
