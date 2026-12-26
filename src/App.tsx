@@ -255,7 +255,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             battles: s.battles,
             marksOnGun: marks.get(s.tank_id) ?? 0,
             avgDirectDamage: direct,
-            avgSpottingAssist: spotting,
+            avgSpottingAssist: spotting,s
             avgTrackAssist: tracking,
             combinedDamage: direct + Math.max(spotting, tracking),
             wins: s.wins,
@@ -341,7 +341,14 @@ const [autoRefresh, setAutoRefresh] = useState(true);
       saveLastSnapshot(player.account_id, stats);
 
         currentStatsRef.current = stats;
-        setSession(loadSession(player.account_id));
+              const existingSess = loadSession(player.account_id);
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const isSameDay = existingSess && new Date((existingSess as any).startedAt ?? (existingSess as any).createdAt ?? Date.now()).toISOString().slice(0, 10) === todayKey;
+      if (isSameDay) {
+        setSession(existingSess);
+      } else {
+        setSession(saveSession(player.account_id, player.nickname, stats));
+      }
 
         if (supabase) {
           void supabase
