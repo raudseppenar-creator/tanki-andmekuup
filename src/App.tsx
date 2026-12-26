@@ -759,7 +759,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
         {recent.length > 0 && status === 'idle' && (
           <div className="mx-auto mb-6 flex max-w-xl flex-wrap items-center justify-center gap-2 text-sm">
             <History className="h-4 w-4 text-stone-500" />
-            <span className="text-stone-500">Viimati otsitud:</span>
+            <span className="text-xs text-stone-500">{t.recentSearched}</span>
             {recent.map((p) => (
               <button
                 key={p.account_id}
@@ -1168,6 +1168,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
                       sessionTarget={targetVal}
                       achievements={achievements.filter((a) => a.tank_id === row.tank_id)}
                       onSaveThirdMark={saveThirdMark}
+                      lang={lang}
                     />
                   );
                 })}
@@ -1176,16 +1177,15 @@ const [autoRefresh, setAutoRefresh] = useState(true);
           </>
         )}
 
-        {status === 'idle' && (
-          <div className="mx-auto mt-10 max-w-xl text-center text-sm text-stone-500">
-            <p>
-              Sisesta mängija hüüdnimi, et näha tankide statistikat ja Gunmark'e (Marks of Excellence).
+              {status === 'idle' && (
+        <div className="mx-auto mt-10 max-w-xl text-center text-sm text-stone-500">
+          <p>
+            {t.idleIntro1}
+          </p>
+          {isSupabaseConfigured ? (
+            <p className="mt-2 text-xs">
+              {t.idleIntro2}
             </p>
-            {isSupabaseConfigured ? (
-              <p className="mt-2 text-xs">
-                Sihtarvud ja Gunmarkide ajalugu salvestatakse andmebaasi – naastes näed oma eelmisi eesmärke.
-              </p>
-            ) : (
               <>
                 <p className="mt-2 text-xs">
                   Andmebaas pole ühendatud – sihtarvud kestvad ainult sessiooni jooksul.
