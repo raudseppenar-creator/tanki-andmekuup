@@ -83,6 +83,18 @@ const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 const [autoRefresh, setAutoRefresh] = useState(true);
   const [achievements, setAchievements] = useState<GunmarkAchievement[]>([]);
   const [battleLog, setBattleLog] = useState<BattleLogEntry[]>([]);
+    const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
+  const favKey = `wot_gm_favorites_${accountIdRef.current ?? 0}`;
+  useEffect(() => {
+    try { const s = localStorage.getItem(favKey); setFavoriteIds(s ? JSON.parse(s) : []); } catch { setFavoriteIds([]); }
+  }, [favKey, status]);
+  const toggleFavorite = useCallback((tankId: number) => {
+    setFavoriteIds((prev) => {
+      const next = prev.includes(tankId) ? prev.filter((id) => id !== tankId) : [...prev, tankId];
+      try { localStorage.setItem(favKey, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }, [favKey]);
   const currentStatsRef = useRef<TankStats[]>([]);
   const wn8ExpRef = useRef<Map<number, Wn8Exp>>(new Map());
 
@@ -933,11 +945,12 @@ const [autoRefresh, setAutoRefresh] = useState(true);
     </div>
   );
 })()}
-            <GunmarkHub
+                       <GunmarkHub
               rows={rows}
               moeReqs={moeReqs}
               achievements={achievements}
-                            accountId={summary?.account_id ?? 0}
+              favoriteIds={favoriteIds}
+              onToggleFavorite={toggleFavorite}
               lang={lang}
               onSelectTank={setSelectedTank}
             />
@@ -1151,6 +1164,14 @@ const [autoRefresh, setAutoRefresh] = useState(true);
   className="cursor-pointer hover:bg-stone-800/60"
 >
             <td className="flex items-center gap-2 px-3 py-2 font-semibold text-stone-100">
+                                <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); toggleFavorite(row.tank_id); }}
+                    className={`text-base leading-none transition ${favoriteIds.includes(row.tank_id) ? 'text-amber-400' : 'text-stone-600 hover:text-amber-300'}`}
+                    title={lang === 'en' ? 'Toggle favorite' : lang === 'ru' ? 'В избранное' : 'Lisa/eemalda lemmik'}
+                  >
+                    ★
+                  </button>
               {row.image && <img src={row.image} alt="" className="h-7 w-11 object-contain" />}
               <span>{row.name}</span>
             </td>
