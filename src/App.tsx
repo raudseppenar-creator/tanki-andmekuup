@@ -1085,7 +1085,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
             </div>
 
             </div>
-
+</div>
             {/* tankide kaardid */}
             {filtered.length === 0 ? (
               <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-10 text-center text-stone-400">
