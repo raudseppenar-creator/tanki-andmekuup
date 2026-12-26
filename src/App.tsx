@@ -605,6 +605,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
               {t.refreshData}
             </button>
+                        <label className="flex cursor-pointer select-none items-center gap-2 rounded-lg border border-stone-600/60 bg-stone-800/70 px-4 py-2 text-sm font-semibold text-stone-300 transition-all hover:border-amber-500/60 hover:text-amber-300">
             <input
               type="checkbox"
               checked={autoRefresh}
