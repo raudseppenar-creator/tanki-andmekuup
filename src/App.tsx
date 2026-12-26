@@ -510,7 +510,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
       {/* taust */}
                <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-stone-950">
         <img
-          src="/onslaught%20legends%20series%20wallpaper%202560x1080.jpg"
+          src="/onslaught-legends-series-wallpaper-2560x1080.jpg"
           alt=""
           className={`h-full w-full scale-105 object-cover object-center transition-opacity duration-700 ${
             status === 'ok' ? 'opacity-15' : 'opacity-45'
