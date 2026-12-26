@@ -3,7 +3,7 @@ import { supabase } from '../supabase';
 import { computeTankWn8, wn8Color } from '../wn8';
 import type { TankStats } from '../types';
 import type { Wn8Exp } from '../api';
-
+import { TRANSLATIONS, type Lang } from '../i18n';
 
 type Row = {
   tankId: number;
@@ -28,13 +28,13 @@ type PeriodStats = {
   frags: string;
 };
 
-const PERIODS = [
-  { key: 'overall', label: 'Üldine', days: 0 },
-  { key: '1d', label: '1 päev', days: 1 },
-  { key: '3d', label: '3 päeva', days: 3 },
-  { key: '7d', label: '7 päeva', days: 7 },
-  { key: '30d', label: '30 päeva', days: 30 },
-  { key: '60d', label: '60 päeva', days: 60 },
+const PERIODS: { key: string; labelKey: keyof typeof TRANSLATIONS.et; days: number }[] = [
+  { key: 'overall', labelKey: 'overall', days: 0 },
+  { key: '1d', labelKey: 'd1', days: 1 },
+  { key: '3d', labelKey: 'd3', days: 3 },
+  { key: '7d', labelKey: 'd7', days: 7 },
+  { key: '30d', labelKey: 'd30', days: 30 },
+  { key: '60d', labelKey: 'd60', days: 60 },
 ];
 
 export default function StatsOverview({
@@ -42,12 +42,15 @@ export default function StatsOverview({
   accountId,
   rawStats = [],
   wn8Exp = new Map(),
+  lang = 'et',
 }: {
   rows: Row[];
   accountId?: number | null;
   rawStats?: TankStats[];
   wn8Exp?: Map<number, Wn8Exp>;
+  lang?: Lang;
 }) {
+  const t = TRANSLATIONS[lang];
     const [historyList, setHistoryList] = useState<{ snap_date: string; tanks: any[] }[]>([]);
 
   useEffect(() => {
@@ -184,8 +187,8 @@ export default function StatsOverview({
   const cols = PERIODS.map((p) => ({ ...p, stats: getPeriod(p.days) }));
 
   const metricRows: { label: string; render: (s: PeriodStats) => JSX.Element | string }[] = [
-    { label: 'Lahingud', render: (s) => (s.battles ? s.battles.toString() : '0') },
-    { label: 'Keskmine tase', render: (s) => s.avgTier },
+     { label: t.battles, render: (s) => (s.battles ? s.battles.toString() : '0') },
+    { label: t.avgTierRow, render: (s) => s.avgTier },
     {
       label: 'WN8',
       render: (s) =>
@@ -200,29 +203,30 @@ export default function StatsOverview({
           '—'
         ),
     },
-    { label: 'Võiduprotsent', render: (s) => s.winPct },
-    { label: 'Keskmine kahju', render: (s) => s.avgDmg },
-    { label: 'Abikahju', render: (s) => s.avgAssist },
-    { label: 'Kombineeritud kahju', render: (s) => s.avgComb },
-    { label: 'Frags / lahing', render: (s) => s.frags },
+        { label: t.winRate, render: ( s) => s. winPct },
+    { label: t.avgDamage, render: ( s) => s. avgDmg },
+    { label: t.assistDmg, render: ( s) => s. avgAssist },
+    { label: t.combinedDmg, render: ( s) => s. avgComb },
+    { label: t.fragsPerBattle, render: ( s) => s. frags },
+
   ];
 
   return (
     <div className="mb-6 overflow-x-auto rounded-xl border border-stone-800 bg-stone-900/80 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-400">
-          Statistika ülevaade (Perioodid)
-        </h3>
-        <span className="text-xs text-stone-400">Võrdlus ajas</span>
-      </div>
-      <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-        <thead>
-          <tr className="border-b border-stone-800 text-xs text-stone-400">
-            <th className="py-2 pr-4 font-medium">Näitaja</th>
-            {cols.map((c) => (
-              <th key={c.key} className="px-3 py-2 text-right font-medium text-stone-300">
-                {c.label}
-              </th>
+                 <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-400">
+            {t.statsOverview}
+          </h3>
+          <span className="text-xs text-stone-400">{t.compareTime}</span>
+        </div>
+        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-stone-800 text-xs text-stone-400">
+              <th className="py-2 pr-4 font-medium"></th>
+              {cols.map((c) => (
+                <th key={c.key} className="px-3 py-2 text-right font-medium text-stone-300">
+                  {t[c.labelKey]}
+                </th>
             ))}
           </tr>
         </thead>
