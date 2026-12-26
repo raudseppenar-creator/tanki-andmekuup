@@ -35,22 +35,34 @@ const PERIODS = [
 ];
 
 export default function StatsOverview({ rows, accountId }: { rows: Row[]; accountId?: number | null }) {
-  const [historyList, setHistoryList] = useState<{ snap_date: string; tanks: any[] }[]>([]);
+    const [historyList, setHistoryList] = useState<{ snap_date: string; tanks: any[] }[]>([]);
 
   useEffect(() => {
-    if (!supabase || !accountId || rows.length === 0) return;
+    if (!supabase || !accountId || rows.length < 10) return;
     const todayKey = new Date().toISOString().slice(0, 10);
-    const payload = rows.map((item) => ({
-      id: item.tankId,
-      b: item.battles,
-      w: item.wins,
-      d: Math.round(item.avgDirectDamage * item.battles),
-      a: Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles),
-       f: Math.round(((item as any).avgFrags ?? item.fragsPerBattle ?? 0) * item.battles),
-    }));
+    const payload = rows
+      .filter((item) => typeof item.tankId === 'number' && item.tankId > 0)
+      .map((item) => ({
+        id: item.tankId,
+        b: item.battles,
+        w: item.wins,
+        d: Math.round(item.avgDirectDamage * item.battles),
+        a: Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles),
+        f: Math.round(((item as any).avgFrags ?? item.fragsPerBattle ?? 0) * item.battles),
+      }));
 
     (async () => {
-      await supabase.from('daily_snapshots').insert({ account_id: accountId, snap_date: todayKey, tanks: payload });
+      const { data: existingToday } = await supabase
+        .from('daily_snapshots')
+        .select('tanks')
+        .eq('account_id', accountId)
+        .eq('snap_date', todayKey)
+        .maybeSingle();
+
+      if (!existingToday || (Array.isArray(existingToday.tanks) && existingToday.tanks.length < payload.length)) {
+        await supabase.from('daily_snapshots').upsert({ account_id: accountId, snap_date: todayKey, tanks: payload }, { onConflict: 'account_id,snap_date' });
+      }
+
       const { data } = await supabase.from('daily_snapshots').select('snap_date, tanks').eq('account_id', accountId).order('snap_date', { ascending: true });
       if (data) setHistoryList(data);
     })();
