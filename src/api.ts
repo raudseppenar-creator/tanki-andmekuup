@@ -160,3 +160,34 @@ export async function fetchVehicleGunInfo(tankId: number): Promise<{ gunName: st
   const dmgList = gun.damage ?? [];
   return { gunName: gun.name ?? '', alphaDamage: dmgList[0] ?? 0 };
 }
+export type TechTreeVehicle = {
+  tank_id: number;
+  name: string;
+  tier: number;
+  type: string;
+  nation: string;
+  is_premium: boolean;
+  is_gift: boolean;
+  image: string | null;
+  next_tanks: Record<string, number> | null;
+};
+
+export async function fetchNationTechTree(nation: string): Promise<TechTreeVehicle[]> {
+  const data = await fetchWg<Record<string, any>>('/wot/encyclopedia/vehicles/', {
+    nation,
+    fields: 'tank_id,name,tier,type,nation,is_premium,is_gift,images.big_icon,next_tanks',
+  });
+  return Object.values(data ?? {})
+    .filter(Boolean)
+    .map((v: any) => ({
+      tank_id: Number(v.tank_id),
+      name: String(v.name ?? ''),
+      tier: Number(v.tier ?? 0),
+      type: String(v.type ?? ''),
+      nation: String(v.nation ?? nation),
+      is_premium: Boolean(v.is_premium),
+      is_gift: Boolean(v.is_gift),
+      image: v.images?.big_icon ?? null,
+      next_tanks: v.next_tanks ?? null,
+    }));
+}
