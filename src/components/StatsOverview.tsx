@@ -40,16 +40,19 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
   useEffect(() => {
     if (!supabase || !accountId || rows.length < 10) return;
     const todayKey = new Date().toISOString().slice(0, 10);
-    const payload = rows
-      .filter((item) => typeof item.tankId === 'number' && item.tankId > 0)
-      .map((item) => ({
-        id: item.tankId,
-        b: item.battles,
-        w: item.wins,
-        d: Math.round(item.avgDirectDamage * item.battles),
-        a: Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles),
-        f: Math.round(((item as any).avgFrags ?? item.fragsPerBattle ?? 0) * item.battles),
-      }));
+        const payload = rows
+      .map((item: any) => {
+        const tid = Number(item.tankId ?? item.tank_id ?? item.id ?? 0);
+        return {
+          id: tid,
+          b: item.battles,
+          w: item.wins,
+          d: Math.round(item.avgDirectDamage * item.battles),
+          a: Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles),
+          f: Math.round((item.avgFrags ?? item.fragsPerBattle ?? 0) * item.battles),
+        };
+      })
+      .filter((t) => t.id > 0);
 
     (async () => {
       const { data: existingToday } = await supabase
@@ -106,7 +109,8 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
     let totB = 0, totW = 0, totD = 0, totA = 0, totF = 0, totTier = 0, wn8Acc = 0, wn8Count = 0;
 
        for (const item of rows) {
-      const old = baseMap.get(item.tankId);
+            const tid = Number((item as any).tankId ?? (item as any).tank_id ?? (item as any).id ?? 0);
+      const old = baseMap.get(tid);
       if (!old) continue;
       const diff = item.battles - old.b;
       if (diff <= 0) continue;
