@@ -130,6 +130,7 @@ export default function StatsOverview({
     const rawMap = new Map<number, TankStats>(rawStats.map((rs) => [rs.tank_id, rs]));
 
     let totB = 0, totW = 0, totD = 0, totA = 0, totF = 0, totTier = 0, wn8Acc = 0, wn8Count = 0;
+         const periodTanks: NonNullable<PeriodStats['tanks']> = [];
 
     for (const item of rows) {
       const tid = Number((item as any).tankId ?? (item as any).tank_id ?? (item as any).id ?? 0);
@@ -171,6 +172,17 @@ export default function StatsOverview({
         wn8Acc += w * diff;
         wn8Count += diff;
       }
+            periodTanks.push({
+        id: tid,
+        name: item.name ?? `#${tid}`,
+        tier: item.tier,
+        battles: diff,
+        wn8: w,
+        winPct: ((dWins / diff) * 100).toFixed(1) + '%',
+        avgDmg: Math.round(dDmg / diff),
+        avgAst: Math.round(dAst / diff),
+        frags: (dFrags / diff).toFixed(2),
+      });
     }
 
     if (!totB) return empty;
@@ -183,6 +195,7 @@ export default function StatsOverview({
       avgAssist: Math.round(totA / totB).toString(),
       avgComb: Math.round((totD + totA) / totB).toString(),
       frags: (totF / totB).toFixed(2),
+            tanks: periodTanks.sort((a, b) => b.battles - a.battles),
     };
   };
 
@@ -244,8 +257,88 @@ export default function StatsOverview({
               ))}
             </tr>
           ))}
+                    <tr className="bg-stone-950/40">
+            <td className="py-2 pr-4 text-xs font-medium text-stone-400">
+              {lang === 'en' ? 'Tanks' : lang === 'ru' ? 'Танки' : 'Tankid'}
+            </td>
+            {cols.map((c) => {
+              const hasTanks = (c.stats.tanks?.length ?? 0) > 0;
+              const isOpen = openPeriod === c.key;
+              return (
+                <td key={c.key} className="px-3 py-2 text-right">
+                  {hasTanks ? (
+                    <button
+                      type="button"
+                      onClick={() => setOpenPeriod(isOpen ? null : c.key)}
+                      className="text-xs font-semibold text-amber-400 hover:underline"
+                    >
+                      {isOpen
+                        ? lang === 'en' ? 'Hide' : lang === 'ru' ? 'Скрыть' : 'Peida'
+                        : lang === 'en' ? 'Show Tanks' : lang === 'ru' ? 'Показать танки' : 'Näita tanke'}
+                    </button>
+                  ) : (
+                    <span className="text-xs text-stone-600">—</span>
+                  )}
+                </td>
+              );
+            })}
+          </tr>
         </tbody>
       </table>
+            {openPeriod && (() => {
+        const activeCol = cols.find((c) => c.key === openPeriod);
+        const list = activeCol?.stats.tanks ?? [];
+        if (list.length === 0) return null;
+        return (
+          <div className="mt-4 overflow-x-auto rounded-lg border border-stone-800 bg-stone-950/70 p-3">
+            <div className="mb-2 flex items-center justify-between text-xs">
+              <span className="font-bold uppercase tracking-wider text-amber-400">
+                {t[activeCol!.labelKey]} — {list.length}{' '}
+                {lang === 'en' ? 'tanks' : lang === 'ru' ? 'танков' : 'tanki'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpenPeriod(null)}
+                className="text-stone-400 hover:text-stone-200"
+              >
+                ✕
+              </button>
+            </div>
+            <table className="w-full min-w-[560px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-stone-800 text-stone-400">
+                  <th className="py-1.5 pr-3">Tier</th>
+                  <th className="py-1.5 pr-3">{lang === 'en' ? 'Tank' : lang === 'ru' ? 'Танк' : 'Tank'}</th>
+                  <th className="px-2 py-1.5 text-right">{t.battles}</th>
+                  <th className="px-2 py-1.5 text-right">WN8</th>
+                  <th className="px-2 py-1.5 text-right">WR</th>
+                  <th className="px-2 py-1.5 text-right">DPG</th>
+                  <th className="px-2 py-1.5 text-right">Ast</th>
+                  <th className="px-2 py-1.5 text-right">Frags</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-800/50">
+                {list.map((tk) => (
+                  <tr key={tk.id} className="hover:bg-stone-800/40">
+                    <td className="py-1.5 pr-3 text-stone-400">T{tk.tier}</td>
+                    <td className="py-1.5 pr-3 font-semibold text-stone-100">{tk.name}</td>
+                    <td className="px-2 py-1.5 text-right text-stone-300">{tk.battles}</td>
+                    <td className="px-2 py-1.5 text-right">
+                      {tk.wn8 !== null ? (
+                        <span className={`rounded px-1.5 py-0.5 font-bold ${wn8Color(tk.wn8)}`}>{tk.wn8}</span>
+                      ) : '—'}
+                    </td>
+                    <td className="px-2 py-1.5 text-right text-emerald-400">{tk.winPct}</td>
+                    <td className="px-2 py-1.5 text-right text-stone-200">{tk.avgDmg}</td>
+                    <td className="px-2 py-1.5 text-right text-sky-300">{tk.avgAst}</td>
+                    <td className="px-2 py-1.5 text-right text-stone-300">{tk.frags}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      })()}
     </div>
   );
 }
