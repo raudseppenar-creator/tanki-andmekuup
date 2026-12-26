@@ -68,12 +68,12 @@ export default function TankCard({
   sessionCombined,
   sessionWn8,
   sessionTarget,
-    achievements,
+  achievements,
   onSaveThirdMark,
   lang = 'et',
 }: Props) {
   const t = TRANSLATIONS[lang];
-    const thirdMark = achievements.find((a) => a.mark_level === 3) ?? null;
+  const thirdMark = achievements.find((a) => a.mark_level === 3) ?? null;
   const secondMark = achievements.find((a) => a.mark_level === 2) ?? null;
   const battlesSinceSecond = battlesAfterPreviousMark(achievements, 3);
   const [editingMark, setEditingMark] = useState(false);
@@ -207,7 +207,7 @@ export default function TankCard({
                 {fmtNum(row.avgDirectDamage)}
               </span>
             </div>
-              const thirdMark = achievements.find((a) => a.mark_level === 3) ?? null;
+             
               <div className="mt-1 flex items-center justify-between">
                 {sessionWn8 !== null ? (
                   <span className={`rounded px-1.5 text-[11px] font-bold tabular-nums ${wn8Color(sessionWn8)}`}>
