@@ -60,7 +60,7 @@ export function detectAndSaveNewBattles(params: {
     if (!prev) continue;
 
     const dBattles = curr.battles - prev.battles;
-    if (dBattles <= 0 || dBattles > 5) continue;
+    if (dBattles <= 0 || dBattles > 25) continue;
 
     const dWins = Math.max(0, curr.wins - prev.wins);
     const dDamage = Math.max(0, curr.damage_dealt - prev.damage_dealt);
@@ -110,4 +110,22 @@ export function detectAndSaveNewBattles(params: {
     // eira mälu täitumist
   }
   return updated;
+}
+const SNAPSHOT_KEY = 'wot_prev_snapshot_v1';
+
+export function saveLastSnapshot(id: number, list: TankStats[]): void {
+  try {
+    localStorage.setItem(`${SNAPSHOT_KEY}_${id}`, JSON.stringify(list));
+  } catch {
+    // eira mälu täitumist
+  }
+}
+
+export function getLastSnapshot(id: number): TankStats[] {
+  try {
+    const data = localStorage.getItem(`${SNAPSHOT_KEY}_${id}`);
+    return data ? (JSON.parse(data) as TankStats[]) : [];
+  } catch {
+    return [];
+  }
 }
