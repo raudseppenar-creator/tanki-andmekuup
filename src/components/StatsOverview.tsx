@@ -35,17 +35,25 @@ const PERIODS = [
 ];
 
 export default function StatsOverview({ rows, accountId }: { rows: Row[]; accountId?: number | null }) {
-  const [snapshots, setSnapshots] = useState<any[]>([]);
+  const [historyList, setHistoryList] = useState<{ snap_date: string; tanks: any[] }[]>([]);
 
   useEffect(() => {
-    if (!supabase || !accountId) return;
-    supabase
-      .from('tank_history')
-      .select('tank_id, battles, damage_dealt, assisted_damage, updated_at')
-      .eq('account_id', accountId)
-      .then(({ data }) => {
-        if (data) setSnapshots(data);
-      });
+    if (!supabase || !accountId || rows.length === 0) return;
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const payload = rows.map((item) => ({
+      id: item.tankId,
+      b: item.battles,
+      w: item.wins,
+      d: Math.round(item.avgDirectDamage * item.battles),
+      a: Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles),
+      f: Math.round(item.fragsPerBattle * item.battles),
+    }));
+
+    (async () => {
+      await supabase.from('daily_snapshots').insert({ account_id: accountId, snap_date: todayKey, tanks: payload });
+      const { data } = await supabase.from('daily_snapshots').select('snap_date, tanks').eq('account_id', accountId).order('snap_date', { ascending: true });
+      if (data) setHistoryList(data);
+    })();
   }, [accountId, rows]);
 
   const calcOverall = (): PeriodStats => {
@@ -54,7 +62,7 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
     const wins = rows.reduce((a, r) => a + r.wins, 0);
     const dmg = rows.reduce((a, r) => a + r.avgDirectDamage * r.battles, 0);
     const ast = rows.reduce((a, r) => a + (r.avgSpottingAssist + r.avgTrackAssist) * r.battles, 0);
-  const frags = rows.reduce((a, r) => a + (r.avgFrags ?? 0) * r.battles, 0);
+     const frags = rows.reduce((a, r) => a + (r.fragsPerBattle ?? 0) * r.battles, 0);
     const tier = rows.reduce((a, r) => a + r.tier * r.battles, 0);
     const wn8Rows = rows.filter((r) => r.wn8 !== null);
     const wn8Battles = wn8Rows.reduce((a, r) => a + r.battles, 0);
@@ -74,49 +82,47 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
 
   const overall = calcOverall();
 
-  const getPeriod = (days: number): PeriodStats => {
+   const getPeriod = (days: number): PeriodStats => {
     if (days === 0) return overall;
-    const cutoff = Date.now() - days * 86400 * 1000;
-    let deltaB = 0;
-    let deltaDmg = 0;
-    let deltaAst = 0;
-    let tierSum = 0;
-    let wn8Sum = 0;
-    let wn8B = 0;
+    const empty: PeriodStats = { battles: 0, avgTier: '—', wn8: null, winPct: '—', avgDmg: '—', avgAssist: '—', avgComb: '—', frags: '—' };
+    if (historyList.length === 0) return empty;
 
-    for (const r of rows) {
-      const snap = snapshots.find((s) => s.tank_id === r.tankId);
-      if (!snap) continue;
-      const snapTime = new Date(snap.updated_at).getTime();
-      if (snapTime < cutoff) continue;
-      const diffB = Math.max(0, r.battles - (snap.battles ?? r.battles));
-      if (diffB > 0) {
-        deltaB += diffB;
-        deltaDmg += Math.max(0, Math.round(r.avgDirectDamage * r.battles) - (snap.damage_dealt ?? 0));
-        deltaAst += Math.max(0, Math.round((r.avgSpottingAssist + r.avgTrackAssist) * r.battles) - (snap.assisted_damage ?? 0));
-        tierSum += r.tier * diffB;
-        if (r.wn8 !== null) {
-          wn8Sum += r.wn8 * diffB;
-          wn8B += diffB;
-        }
+    const minDate = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+    const inWindow = historyList.filter((entry) => entry.snap_date >= minDate);
+    const baseline = inWindow.length > 0 ? inWindow[0] : historyList[0];
+    const baseMap = new Map<number, any>(baseline.tanks.map((t: any) => [t.id, t]));
+
+    let totB = 0, totW = 0, totD = 0, totA = 0, totF = 0, totTier = 0, wn8Acc = 0, wn8Count = 0;
+
+    for (const item of rows) {
+      const old = baseMap.get(item.tankId);
+      const diff = item.battles - (old ? old.b : 0);
+      if (diff <= 0) continue;
+      totB += diff;
+      totW += Math.max(0, item.wins - (old ? old.w : 0));
+      totD += Math.max(0, Math.round(item.avgDirectDamage * item.battles) - (old ? old.d : 0));
+      totA += Math.max(0, Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles) - (old ? old.a : 0));
+      totF += Math.max(0, Math.round(item.fragsPerBattle * item.battles) - (old ? old.f : 0));
+      totTier += item.tier * diff;
+      if (item.wn8 !== null) {
+        wn8Acc += item.wn8 * diff;
+        wn8Count += diff;
       }
     }
 
-    if (!deltaB) {
-      return { battles: 0, avgTier: '—', wn8: null, winPct: '—', avgDmg: '—', avgAssist: '—', avgComb: '—', frags: '—' };
-    }
-
+    if (!totB) return empty;
     return {
-      battles: deltaB,
-      avgTier: (tierSum / deltaB).toFixed(2),
-      wn8: wn8B ? Math.round(wn8Sum / wn8B) : null,
-      winPct: '—',
-      avgDmg: Math.round(deltaDmg / deltaB).toString(),
-      avgAssist: Math.round(deltaAst / deltaB).toString(),
-      avgComb: Math.round((deltaDmg + deltaAst) / deltaB).toString(),
-      frags: '—',
+      battles: totB,
+      avgTier: (totTier / totB).toFixed(2),
+      wn8: wn8Count ? Math.round(wn8Acc / wn8Count) : null,
+      winPct: ((totW / totB) * 100).toFixed(2) + '%',
+      avgDmg: Math.round(totD / totB).toString(),
+      avgAssist: Math.round(totA / totB).toString(),
+      avgComb: Math.round((totD + totA) / totB).toString(),
+      frags: (totF / totB).toFixed(2),
     };
   };
+
 
   const cols = PERIODS.map((p) => ({ ...p, stats: getPeriod(p.days) }));
 
