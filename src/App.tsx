@@ -84,7 +84,7 @@ const [autoRefresh, setAutoRefresh] = useState(true);
   const [achievements, setAchievements] = useState<GunmarkAchievement[]>([]);
   const [battleLog, setBattleLog] = useState<BattleLogEntry[]>([]);
     const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
-  const favKey = `wot_gm_favorites_${accountIdRef.current ?? 0}`;
+const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
   useEffect(() => {
     try { const s = localStorage.getItem(favKey); setFavoriteIds(s ? JSON.parse(s) : []); } catch { setFavoriteIds([]); }
   }, [favKey, status]);
