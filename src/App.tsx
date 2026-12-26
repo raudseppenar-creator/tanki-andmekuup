@@ -287,6 +287,18 @@ const [autoRefresh, setAutoRefresh] = useState(true);
 
         let storedAchievements: GunmarkAchievement[] = [];
         if (supabase) {
+                if (accountWn8 !== null) {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        void supabase.from('player_history').upsert(
+          {
+            account_id: player.account_id,
+            recorded_date: todayStr,
+            wn8: Math.round(accountWn8),
+            battles: totalBattles,
+          },
+          { onConflict: 'account_id,recorded_date' }
+        );
+      }
           try {
             const existing = await fetchAccountGunmarks(player.account_id);
             const fresh = await syncTankSnapshots({
