@@ -16,6 +16,7 @@ import Wn8Modal from './components/Wn8Modal';
 import StatsOverview from './components/StatsOverview';
 import GunmarkHub from './components/GunmarkHub';
 import TierClassStats from './components/TierClassStats';
+import TechTreeView from './components/TechTreeView';
 import { computeTankWn8, wn8Color, wn8Label } from './wn8';
 import { LANGS, TRANSLATIONS, type Lang } from './i18n';
 import { loadSession, saveSession, clearSession, sessionDeltas, type SessionSnapshot } from './session';
@@ -66,7 +67,7 @@ export default function App() {
   const [typeFilter, setTypeFilter] = useState<string[]>(TYPE_ORDER);
    const [markFilter, setMarkFilter] = useState<number | null>(null);
  const [nationFilter, setNationFilter] = useState<string | null>(null);
-const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [viewMode, setViewMode] = useState<'cards' | 'table' | 'techtree'>('cards');
   const [selectedTank, setSelectedTank] = useState<TankRow | null>(null);
     const [showWn8Modal, setShowWn8Modal] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('combined');
@@ -1146,13 +1147,31 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                 >
                   {t.tableView}
                 </button>
+                                <button
+                  onClick={() => setViewMode('techtree')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                    viewMode === 'techtree' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
+                  }`}
+                >
+                  Tech Tree
+                </button>
               </div>
             </div>
 
             </div>
 </div>
             {/* tankide kaardid */}
-            {filtered.length === 0 ? (
+                   {viewMode === 'techtree' ? (
+            <TechTreeView
+              nation={nationFilter ?? 'ussr'}
+              onNationChange={(n) => setNationFilter(n)}
+              nations={NATIONS.map((n) => ({ key: n.key, label: t.nations[n.key] ?? n.label }))}
+              rows={rows}
+              moeReqs={moeReqs}
+              lang={lang}
+              onSelectTank={setSelectedTank}
+            />
+          ) : filtered.length === 0 ? (
               <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-10 text-center text-stone-400">
                      {t.noTanksMatch}
                   </div>
