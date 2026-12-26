@@ -58,9 +58,8 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
         .eq('account_id', accountId)
         .eq('snap_date', todayKey)
         .maybeSingle();
-
-      if (!existingToday || (Array.isArray(existingToday.tanks) && existingToday.tanks.length < payload.length)) {
-        await supabase.from('daily_snapshots').upsert({ account_id: accountId, snap_date: todayKey, tanks: payload }, { onConflict: 'account_id,snap_date' });
+      if (!existingToday) {
+        await supabase.from('daily_snapshots').insert({ account_id: accountId, snap_date: todayKey, tanks: payload });
       }
 
       const { data } = await supabase.from('daily_snapshots').select('snap_date, tanks').eq('account_id', accountId).order('snap_date', { ascending: true });
