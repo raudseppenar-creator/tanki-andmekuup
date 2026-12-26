@@ -94,9 +94,10 @@ export default function StatsOverview({ rows, accountId }: { rows: Row[]; accoun
 
     let totB = 0, totW = 0, totD = 0, totA = 0, totF = 0, totTier = 0, wn8Acc = 0, wn8Count = 0;
 
-    for (const item of rows) {
+       for (const item of rows) {
       const old = baseMap.get(item.tankId);
-      const diff = item.battles - (old ? old.b : 0);
+      if (!old) continue;
+      const diff = item.battles - old.b;
       if (diff <= 0) continue;
       totB += diff;
       totW += Math.max(0, item.wins - (old ? old.w : 0));
