@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Award, Star, Plus, X, Target, CheckCircle2, TrendingUp } from 'lucide-react';
+import { Award, Star, Plus, X, Target, CheckCircle2, TrendingUp, ChevronDown, ChevronRight } from 'lucide-react';
 import type { TankRow, MoeReq } from '../types';
 import type { Lang } from '../i18n';
 
@@ -82,6 +82,7 @@ const LABELS = {
 
 export default function GunmarkHub({ rows, moeReqs, achievements, favoriteIds = [], onToggleFavorite, lang, onSelectTank }: Props) {
   const t = LABELS[lang];
+    const [open, setOpen] = useState(false);
   const [selectedToAdd, setSelectedToAdd] = useState<string>('');
   const [showAllHof, setShowAllHof] = useState(false);
 
@@ -136,13 +137,23 @@ export default function GunmarkHub({ rows, moeReqs, achievements, favoriteIds = 
 
   const visibleHof = showAllHof ? hallOfFame : hallOfFame.slice(0, 8);
   return (
-    <section className="mt-6 rounded-xl border border-amber-500/20 bg-stone-900/80 p-4 shadow-lg">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 pb-3">
+    <section className="mt-6 rounded-xl border border-amber-500/20 bg-stone-900/80 shadow-lg">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left transition hover:bg-stone-800/40"
+      >
         <div className="flex items-center gap-2">
+          {open ? <ChevronDown className="h-4 w-4 text-amber-400" /> : <ChevronRight className="h-4 w-4 text-amber-400" />}
           <Award className="h-5 w-5 text-amber-400" />
           <h2 className="text-base font-bold text-stone-100">{t.hubTitle}</h2>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-stone-300">
+          {favoriteRows.length > 0 && (
+            <span>
+              ★ <strong className="text-amber-300">{favoriteRows.length}</strong>
+            </span>
+          )}
           <span>
             {t.total3Marks}: <strong className="text-amber-400">{hallOfFame.length}</strong>
           </span>
@@ -152,9 +163,10 @@ export default function GunmarkHub({ rows, moeReqs, achievements, favoriteIds = 
             </span>
           )}
         </div>
-      </div>
+      </button>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      {open && (
+        <div className="grid gap-5 border-t border-stone-800 p-4 lg:grid-cols-2">
         <div>
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-sm font-semibold text-amber-300">
@@ -306,5 +318,6 @@ export default function GunmarkHub({ rows, moeReqs, achievements, favoriteIds = 
         </div>
       </div>
     </section>
+          )}
   );
 }
