@@ -952,53 +952,56 @@ const [autoRefresh, setAutoRefresh] = useState(true);
 
             {/* filtririba */}
             <div className="mb-6 rounded-xl border border-stone-800 bg-stone-900/60 p-3">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <div className="flex items-center gap-2">
-                  <Filter className="h-4 w-4 text-amber-400" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">Tase</span>
-                  {ALL_TIERS.map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => toggleTier(t)}
-                      className={`rounded-md px-2 py-1 text-xs font-bold transition-all ${
-                        tierFilter.includes(t)
-                          ? 'bg-amber-500/90 text-stone-950'
-                          : 'bg-stone-800 text-stone-400 hover:bg-stone-700'
-                      }`}
-                    >
-                      {ROMAN[t - 1]}
-                    </button>
-                  ))}
-                  <button
-                    onClick={() => setTierFilter([...ALL_TIERS])}
-                    className="rounded-md bg-stone-800 px-2 py-1 text-xs text-stone-400 transition-colors hover:bg-stone-700"
-                  >
-                    Kõik
-                  </button>
-                </div>
-                <div className="hidden h-5 w-px bg-stone-700 sm:block" />
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">Tüüp</span>
-                  {TYPE_ORDER.map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => toggleType(t)}
-                      className={`rounded-md px-2 py-1 text-xs font-semibold transition-all ${
-                        typeFilter.includes(t)
-                          ? 'bg-olive-600 text-stone-50'
-                          : 'bg-stone-800 text-stone-400 hover:bg-stone-700'
-                      }`}
-                    >
-                      {TYPE_LABELS[t]}
-                    </button>
-                  ))}
-                </div>
-                <div className="relative ml-auto">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500" />
-                  <input
-                    value={searchText}
-                    onChange={(e) => setSearchText(e.target.value)}
-                    placeholder="Otsi tanki…"
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-amber-400" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">{t.tier}</span>
+              {ALL_TIERS.map((tierNum) => (
+                <button
+                  key={tierNum}
+                  onClick={() => toggleTier(tierNum)}
+                  className={`rounded-md px-2 py-1 text-xs font-bold transition-all ${
+                    tierFilter.includes(tierNum)
+                      ? 'bg-amber-500/90 text-stone-950'
+                      : 'bg-stone-800 text-stone-400 hover:bg-stone-700'
+                  }`}
+                >
+                  {ROMAN[tierNum - 1]}
+                </button>
+              ))}
+              <button
+                onClick={() => setTierFilter([...ALL_TIERS])}
+                className="rounded-md bg-stone-800 px-2 py-1 text-xs text-stone-400 transition-colors hover:bg-stone-700"
+              >
+                {t.all}
+              </button>
+            </div>
+
+            <div className="hidden h-5 w-px bg-stone-700 sm:block" />
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">{t.type}</span>
+              {TYPE_ORDER.map((typeKey) => (
+                <button
+                  key={typeKey}
+                  onClick={() => toggleType(typeKey)}
+                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-all ${
+                    typeFilter.includes(typeKey)
+                      ? 'bg-olive-600 text-stone-50'
+                      : 'bg-stone-800 text-stone-400 hover:bg-stone-700'
+                  }`}
+                >
+                  {TYPE_LABELS[typeKey]}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative ml-auto">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500" />
+              <input
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder={t.searchTank}
                     className="w-40 rounded-md border border-stone-700 bg-stone-800/80 py-1.5 pl-8 pr-8 text-sm text-stone-100 placeholder-stone-500 outline-none focus:border-amber-500/70"
                   />
                   {searchText && (
