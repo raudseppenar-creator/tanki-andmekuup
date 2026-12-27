@@ -147,18 +147,19 @@ export async function fetchVehicleGunInfo(tankId: number): Promise<{ gunName: st
       string,
       {
         default_profile?: {
-          gun?: { name?: string; damage?: number[] };
+          gun?: { name?: string };
+          ammo?: { damage?: number[] }[];
         };
       } | null
     >
   >('/wot/encyclopedia/vehicles/', {
     tank_id: String(tankId),
-    fields: 'default_profile.gun.name,default_profile.gun.damage',
+    fields: 'default_profile.gun.name,default_profile.ammo',
   });
-  const gun = data?.[String(tankId)]?.default_profile?.gun;
-  if (!gun) return null;
-  const dmgList = gun.damage ?? [];
-  return { gunName: gun.name ?? '', alphaDamage: dmgList[0] ?? 0 };
+  const profile = data?.[String(tankId)]?.default_profile;
+  if (!profile?.gun) return null;
+  const dmgList = profile.ammo?.[0]?.damage ?? [];
+  return { gunName: profile.gun.name ?? '', alphaDamage: dmgList[1] ?? dmgList[0] ?? 0 };
 }
 export type TechTreeVehicle = {
   tank_id: number;
