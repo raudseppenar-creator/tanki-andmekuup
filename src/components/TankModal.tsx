@@ -42,6 +42,13 @@ export default function TankModal({ row, moe, exp, onClose }: Props) {
   const m85 = moe?.mark85 ?? 0;
   const m95 = moe?.mark95 ?? 0;
   const m100 = m95 > 0 ? Math.round(m95 * 1.14) : 0;
+    const [curPct, setCurPct] = useState('85.0');
+  const [goalPct, setGoalPct] = useState<65 | 85 | 95 | 100>(95);
+  const pctToDmg = (p: number) => (p <= 65 ? (p / 65) * m65 : p <= 85 ? m65 + ((p - 65) / 20) * (m85 - m65) : p <= 95 ? m85 + ((p - 85) / 10) * (m95 - m85) : m95 + ((p - 95) / 5) * (m100 - m95));
+  const curVal = Math.min(100, Math.max(0, Number(curPct) || 0));
+  const holdDmg = Math.round(pctToDmg(curVal));
+  const stepDmg = Math.round(holdDmg + (pctToDmg(Math.min(100, curVal + 0.5)) - holdDmg) * 50.5);
+  const battlesLeft = curVal >= goalPct ? 0 : row.combinedDamage <= pctToDmg(goalPct) ? null : Math.ceil(Math.log((row.combinedDamage - pctToDmg(goalPct)) / Math.max(1, row.combinedDamage - holdDmg)) / Math.log(101 / 99));
   const baseDmg = exp?.expDamage ?? 0;
    const targetDmgForWn8 = (targetWn8: number) => {
     if (baseDmg <= 0) return 0;
@@ -185,6 +192,23 @@ export default function TankModal({ row, moe, exp, onClose }: Props) {
             <p className="mt-1 text-base font-bold tabular-nums text-amber-300">{row.maxFrags}</p>
           </div>
         </div>
+              {m95 > 0 && (
+          <div className="mt-4 rounded-xl border border-amber-500/30 bg-stone-950/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase text-amber-400">MoE Kalkulaator</p>
+              <div className="flex items-center gap-2 text-xs">
+                <input type="number" step="0.1" min="0" max="100" value={curPct} onChange={(e) => setCurPct(e.target.value)} className="w-20 rounded border border-stone-700 bg-stone-900 px-2 py-1 text-right font-bold text-white" />
+                <span>% →</span>
+                {([65, 85, 95, 100] as const).map((g) => (<button key={g} onClick={() => setGoalPct(g)} className={`rounded px-2 py-1 font-bold ${goalPct === g ? 'bg-amber-500 text-stone-950' : 'bg-stone-800 text-stone-300'}`}>{g}%</button>))}
+              </div>
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-lg bg-stone-900 p-2"><p className="text-[11px] text-stone-400">Hoidmiseks (0%)</p><p className="text-base font-bold text-white">{fmtNum(holdDmg)}</p></div>
+              <div className="rounded-lg bg-stone-900 p-2"><p className="text-[11px] text-stone-400">Tõusuks (+0.5%)</p><p className="text-base font-bold text-amber-300">{fmtNum(stepDmg)}</p></div>
+              <div className="rounded-lg bg-stone-900 p-2"><p className="text-[11px] text-stone-400">Lahinguid ({goalPct}%)</p><p className="text-base font-bold text-emerald-400">{battlesLeft === null ? '∞' : `~${battlesLeft}`}</p></div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
