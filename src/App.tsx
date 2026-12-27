@@ -67,7 +67,9 @@ export default function App() {
   const [typeFilter, setTypeFilter] = useState<string[]>(TYPE_ORDER);
    const [markFilter, setMarkFilter] = useState<number | null>(null);
  const [nationFilter, setNationFilter] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'cards' | 'table' | 'techtree'>('cards');
+ const [viewMode, setViewMode] = useState<'cards' | 'table' | 'techtree'>('cards');
+  const PAGE_SIZE = 24;
+const [page, setPage] = useState(1);
   const [selectedTank, setSelectedTank] = useState<TankRow | null>(null);
     const [showWn8Modal, setShowWn8Modal] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('combined');
@@ -476,6 +478,15 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
     });
     return list;
   }, [rows, searchText, tierFilter, typeFilter, markFilter, nationFilter, sortKey, sortAsc, achievements, moeReqs]);
+    useEffect(() => {
+    setPage(1);
+  }, [searchText, tierFilter, typeFilter, markFilter, nationFilter, sortKey, sortAsc, viewMode, playerName]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paginated = useMemo(
+    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filtered, page]
+  );
   const toggleTier = (t: number) =>
     setTierFilter((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
   const toggleType = (t: string) =>
@@ -1220,7 +1231,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
   </tr>
 </thead>
       <tbody className="divide-y divide-stone-800/70">
-        {filtered.map((row) => (
+      {paginated.map((row) => (
          <tr
   key={row.tank_id}
   onClick={() => setSelectedTank(row)}
@@ -1257,7 +1268,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
 ) : (
 
               <div className="grid gap-4 lg:grid-cols-2">
-                {filtered.map((row) => {
+                {paginated.map((row) => (
                   const sessBattles = sessionInfo?.deltas.get(row.tank_id)?.battles ?? 0;
                   const sessCombined = sessionCombinedByTank.get(row.tank_id) ?? null;
                   const sessWn8 = sessionWn8ByTank.get(row.tank_id) ?? null;
@@ -1282,6 +1293,27 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                     />
                   );
                 })}
+              </div>
+            )}
+                        {viewMode !== 'techtree' && totalPages > 1 && (
+              <div className="mt-6 flex items-center justify-center gap-3">
+                <button
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                  className="rounded-lg border border-stone-700 bg-stone-900 px-4 py-2 text-sm text-stone-200 disabled:opacity-40"
+                >
+                  {t.prevPage}
+                </button>
+                <span className="text-sm text-stone-400">
+                  {t.pageOf.replace('{page}', String(page)).replace('{total}', String(totalPages))}
+                </span>
+                <button
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                  className="rounded-lg border border-stone-700 bg-stone-900 px-4 py-2 text-sm text-stone-200 disabled:opacity-40"
+                >
+                  {t.nextPage}
+                </button>
               </div>
             )}
           </>
