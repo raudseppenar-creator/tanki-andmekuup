@@ -83,7 +83,7 @@ const [page, setPage] = useState(1);
   const [moeReqs, setMoeReqs] = useState<Map<number, TankMoE>>(new Map());
   const [moeState, setMoeState] = useState<'ok' | 'unavailable'>('ok');
     const [moeDeltas, setMoeDeltas] = useState<Map<number, number>>(new Map());
-
+  const [moeHistoryMap, setMoeHistoryMap] = useState<Map<number, MoePoint[]>>(new Map());
   useEffect(() => {
     if (!supabase || moeReqs.size === 0) return;
     supabase
@@ -93,6 +93,14 @@ const [page, setPage] = useState(1);
       .limit(2000)
       .then(({ data }) => {
         if (!data || data.length === 0) return;
+                const hist = new Map<number, MoePoint[]>();
+        for (const r of [...data].reverse()) {
+          if (!r.mark95) continue;
+          const arr = hist.get(r.tank_id) ?? [];
+          arr.push({ recorded_date: r.recorded_date, mark95: r.mark95 });
+          hist.set(r.tank_id, arr);
+        }
+        setMoeHistoryMap(hist);
         const dates = [...new Set(data.map((r) => r.recorded_date))].sort().reverse();
         const prevDate = dates[1];
         if (!prevDate) return;
@@ -311,6 +319,8 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
             wn8: computeTankWn8(s, wn8exp.get(s.tank_id)),
                     maxXp: s.maxXp,
         maxFrags: s.maxFrags,
+                        markOfMastery: s.markOfMastery,
+
 
           };
         });
@@ -1190,6 +1200,14 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                   {t.tableView}
                 </button>
                                 <button
+                  onClick={() => setViewMode('moe3')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                    viewMode === 'moe3' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
+                  }`}
+                >
+                  {lang === 'en' ? '3MoE Table' : lang === 'ru' ? '3MoE Таблица' : '3MoE Tabel'}
+                </button>
+                                <button
                   onClick={() => setViewMode('techtree')}
                   className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
                     viewMode === 'techtree' ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'
@@ -1290,7 +1308,16 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
       </tbody>
     </table>
   </div>
-) : (
+                ) : viewMode === 'moe3' ? (
+                  <ThreeMoeTable
+                    rows={paginated}
+                    moeReqs={moeReqs}
+                    moeHistory={moeHistoryMap}
+                    achievements={achievements}
+                    onSelectTank={setSelectedTank}
+                    lang={lang}
+                  />
+                ) : (
 
               <div className="grid gap-4 lg:grid-cols-2">
              {paginated.map((row) => {
