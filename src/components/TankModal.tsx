@@ -206,14 +206,16 @@ export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props
                 {([65, 85, 95, 100] as const).map((g) => (<button key={g} onClick={() => setGoalPct(g)} className={`rounded px-2 py-1 font-bold ${goalPct === g ? 'bg-amber-500 text-stone-950' : 'bg-stone-800 text-stone-300'}`}>{g}%</button>))}
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                    <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-lg bg-stone-900 p-2">
                 <p className="text-[11px] text-stone-400">{lang === 'en' ? 'To hold (0%)' : lang === 'ru' ? 'Для удержания (0%)' : 'Hoidmiseks (0%)'}</p>
                 <p className="text-base font-bold text-white">{fmtNum(holdDmg)}</p>
+                {shots(holdDmg) && <p className="mt-0.5 text-[11px] text-stone-400">{shots(holdDmg)}</p>}
               </div>
               <div className="rounded-lg bg-stone-900 p-2">
                 <p className="text-[11px] text-stone-400">{lang === 'en' ? 'To gain (+0.5%)' : lang === 'ru' ? 'Для роста (+0.5%)' : 'Tõusuks (+0.5%)'}</p>
                 <p className="text-base font-bold text-amber-300">{fmtNum(stepDmg)}</p>
+                {shots(stepDmg) && <p className="mt-0.5 text-[11px] text-stone-400">{shots(stepDmg)}</p>}
               </div>
               <div className="rounded-lg bg-stone-900 p-2">
                 <p className="text-[11px] text-stone-400">{lang === 'en' ? `Battles (${goalPct}%)` : lang === 'ru' ? `Боёв (${goalPct}%)` : `Lahinguid (${goalPct}%)`}</p>
