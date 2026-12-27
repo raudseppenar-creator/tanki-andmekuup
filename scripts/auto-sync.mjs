@@ -103,7 +103,36 @@ async function syncPlayer(accountId) {
   }
 }
 
+async function syncMoeHistory() {
+  try {
+    const res = await fetch('https://poliroid.me');
+    if (!res.ok) return;
+    const json = await res.json();
+    const today = new Date().toISOString().slice(0, 10);
+    const rows = (json.data ?? [])
+      .filter((r) => r?.marks?.['95'] > 0)
+      .map((r) => ({
+        tank_id: Number(r.id),
+        recorded_date: today,
+        mark95: Math.round(Number(r.marks['95'])),
+      }));
+
+    for (let i = 0; i < rows.length; i += 400) {
+      await supabase
+        .from('moe_history')
+        .upsert(rows.slice(i, i + 400), { onConflict: 'tank_id,recorded_date' });
+    }
+    const cutoff = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+    await supabase.from('moe_history').delete().lt('recorded_date', cutoff);
+    console.log(`Salvestati ${rows.length} tanki MoE ajalugu (${today}).`);
+  } catch (e) {
+    console.error('Viga MoE ajaloo salvestamisel:', e.message);
+  }
+}
+
 async function main() {
+  await syncMoeHistory();
+
   const { data: players, error } = await supabase
     .from('saved_players')
     .select('account_id, nickname');
@@ -114,6 +143,7 @@ async function main() {
   }
 
   console.log(`Uuendan ${players.length} mängija andmeid...`);
+
   for (const p of players) {
     try {
       await syncPlayer(p.account_id);
