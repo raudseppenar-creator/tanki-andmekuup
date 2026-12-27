@@ -9,6 +9,7 @@ type Props = {
   moe: TankMoE | null;
   exp?: Wn8Exp;
   onClose: () => void;
+    lang?: 'et' | 'en' | 'ru';
 };
 const NATION_NAMES: Record<string, string> = {
   ussr: 'NSVL',
@@ -23,7 +24,7 @@ const NATION_NAMES: Record<string, string> = {
   sweden: 'Rootsi',
   italy: 'Itaalia',
 };
-export default function TankModal({ row, moe, exp, onClose }: Props) {
+export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props) {
   const [gun, setGun] = useState<{ gunName: string; alphaDamage: number } | null>(null);
 
   useEffect(() => {
