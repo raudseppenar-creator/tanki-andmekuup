@@ -1274,23 +1274,31 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                   const sessWn8 = sessionWn8ByTank.get(row.tank_id) ?? null;
                   const targetNum = parseFloat((targets[row.tank_id] ?? '').replace(',', '.'));
                   const targetVal = Number.isFinite(targetNum) && targetNum > 0 ? targetNum : null;
-                  return (
-                    <TankCard
+                                   return (
+                    <div
                       key={row.tank_id}
-                      row={row}
-                      target={targets[row.tank_id] ?? ''}
-                      onTargetChange={onTargetChange}
-                      targetsState={targetsState}
-                      moe={moeReqs.get(row.tank_id) ?? null}
-                      moeState={moeState}
-                      sessionBattles={sessBattles > 0 ? sessBattles : null}
-                      sessionCombined={sessCombined}
-                      sessionWn8={sessWn8}
-                      sessionTarget={targetVal}
-                      achievements={achievements.filter((a) => a.tank_id === row.tank_id)}
-                      onSaveThirdMark={saveThirdMark}
-                      lang={lang}
-                    />
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest('input, button')) return;
+                        setSelectedTank(row);
+                      }}
+                      className="cursor-pointer transition hover:brightness-110"
+                    >
+                      <TankCard
+                        row={row}
+                        target={targets[row.tank_id] ?? ''}
+                        onTargetChange={onTargetChange}
+                        targetsState={targetsState}
+                        moe={moeReqs.get(row.tank_id) ?? null}
+                        moeState={moeState}
+                        sessionBattles={sessBattles > 0 ? sessBattles : null}
+                        sessionCombined={sessionCombined}
+                        sessionWn8={sessionWn8}
+                        sessionTarget={targetVal}
+                        achievements={achievements.filter((a) => a.tank_id === row.tank_id)}
+                        onSaveThirdMark={saveThirdMark}
+                        lang={lang}
+                      />
+                    </div>
                   );
                 })}
               </div>
