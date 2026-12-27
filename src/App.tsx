@@ -1291,7 +1291,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                         moe={moeReqs.get(row.tank_id) ?? null}
                         moeState={moeState}
                         sessionBattles={sessBattles > 0 ? sessBattles : null}
-                        sessionCombined={sessionCombined}
+                       sessionCombined={sessCombined}
                         sessionWn8={sessionWn8}
                         sessionTarget={targetVal}
                         achievements={achievements.filter((a) => a.tank_id === row.tank_id)}
