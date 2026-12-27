@@ -382,19 +382,25 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
 
           const rowsList = (snapRows ?? []) as { snap_date: string; tanks: Record<string, any> }[];
           const baseRow = rowsList.find((r) => r.snap_date < todayKey) ?? rowsList[0];
-          if (baseRow?.tanks) {
-            midnightBase = Object.entries(baseRow.tanks).map(([tid, v]) => ({
-              tank_id: Number(tid),
-              battles: Number(v.b ?? 0),
-              wins: Number(v.w ?? 0),
-              damage_dealt: Number(v.d ?? 0),
-              frags: Number(v.f ?? 0),
-              spotted: Number(v.s ?? 0),
-              dropped_capture_points: 0,
-              damage_assisted_radio: Number(v.a ?? 0),
-              damage_assisted_track: 0,
-              marksOnGun: 0,
-            }));
+                 if (baseRow?.tanks) {
+            const entries = Array.isArray(baseRow.tanks)
+              ? baseRow.tanks.map((v: any) => [Number(v.id ?? v.t ?? v.tank_id), v] as const)
+              : Object.entries(baseRow.tanks).map(([tid, v]: [string, any]) => [Number(tid), v] as const);
+
+            midnightBase = entries
+              .filter(([tid]) => Number.isFinite(tid) && tid > 0)
+              .map(([tid, v]) => ({
+                tank_id: tid,
+                battles: Number(v.b ?? 0),
+                wins: Number(v.w ?? 0),
+                damage_dealt: Number(v.d ?? 0),
+                frags: Number(v.f ?? 0),
+                spotted: Number(v.s ?? 0),
+                dropped_capture_points: 0,
+                damage_assisted_radio: Number(v.a ?? 0),
+                damage_assisted_track: 0,
+                marksOnGun: 0,
+              }));
           }
         }
         const created = saveSession(player.account_id, player.nickname, midnightBase ?? stats);
