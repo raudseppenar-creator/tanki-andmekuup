@@ -1268,7 +1268,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
 ) : (
 
               <div className="grid gap-4 lg:grid-cols-2">
-                {paginated.map((row) => (
+             {paginated.map((row) => {
                   const sessBattles = sessionInfo?.deltas.get(row.tank_id)?.battles ?? 0;
                   const sessCombined = sessionCombinedByTank.get(row.tank_id) ?? null;
                   const sessWn8 = sessionWn8ByTank.get(row.tank_id) ?? null;
