@@ -37,18 +37,18 @@ export default function Wn8Modal({
       setLoading(true);
       const collected: Wn8HistoryPoint[] = [];
 
-      if (supabase && accountId) {
+           if (supabase && accountId) {
         const { data } = await supabase
           .from('player_history')
-          .select('created_at, wn8, battles')
+          .select('recorded_date, wn8, battles')
           .eq('account_id', accountId)
-          .order('created_at', { ascending: true })
+          .order('recorded_date', { ascending: true })
           .limit(60);
 
         if (data && data.length > 0) {
           for (const row of data) {
-            if (row.wn8 != null) {
-              const d = new Date(row.created_at);
+            if (row.wn8 != null && row.recorded_date) {
+              const d = new Date(`${row.recorded_date}T12:00:00Z`);
               collected.push({
                 date: d.toLocaleDateString('et-EE', { day: '2-digit', month: 'short', year: 'numeric' }),
                 label: d.toLocaleDateString('et-EE', { day: '2-digit', month: '2-digit' }),
