@@ -81,6 +81,30 @@ const [page, setPage] = useState(1);
   const [summary, setSummary] = useState<AccountSummary | null>(null);
   const [moeReqs, setMoeReqs] = useState<Map<number, TankMoE>>(new Map());
   const [moeState, setMoeState] = useState<'ok' | 'unavailable'>('ok');
+    const [moeDeltas, setMoeDeltas] = useState<Map<number, number>>(new Map());
+
+  useEffect(() => {
+    if (!supabase || moeReqs.size === 0) return;
+    supabase
+      .from('moe_history')
+      .select('tank_id, recorded_date, mark95')
+      .order('recorded_date', { ascending: false })
+      .limit(2000)
+      .then(({ data }) => {
+        if (!data || data.length === 0) return;
+        const dates = [...new Set(data.map((r) => r.recorded_date))].sort().reverse();
+        const prevDate = dates[1];
+        if (!prevDate) return;
+        const map = new Map<number, number>();
+        for (const r of data) {
+          if (r.recorded_date === prevDate) {
+            const cur = moeReqs.get(r.tank_id)?.mark95;
+            if (cur && r.mark95) map.set(r.tank_id, Math.round(cur) - r.mark95);
+          }
+        }
+        setMoeDeltas(map);
+      });
+  }, [moeReqs]);
   const [session, setSession] = useState<SessionSnapshot | null>(null);
 
   const [refreshing, setRefreshing] = useState(false);
@@ -1290,6 +1314,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                         targetsState={targetsState}
                         moe={moeReqs.get(row.tank_id) ?? null}
                         moeState={moeState}
+                                                moeDelta={moeDeltas.get(row.tank_id) ?? null}
                         sessionBattles={sessBattles > 0 ? sessBattles : null}
                        sessionCombined={sessCombined}
                        sessionWn8={sessWn8}
