@@ -192,10 +192,12 @@ export default function TankModal({ row, moe, exp, onClose }: Props) {
             <p className="mt-1 text-base font-bold tabular-nums text-amber-300">{row.maxFrags}</p>
           </div>
         </div>
-              {m95 > 0 && (
+                     {m95 > 0 && (
           <div className="mt-4 rounded-xl border border-amber-500/30 bg-stone-950/70 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase text-amber-400">MoE Kalkulaator</p>
+              <p className="text-xs font-semibold uppercase text-amber-400">
+                {lang === 'en' ? 'MoE Calculator' : lang === 'ru' ? 'Калькулятор отметки' : 'MoE Kalkulaator'}
+              </p>
               <div className="flex items-center gap-2 text-xs">
                 <input type="number" step="0.1" min="0" max="100" value={curPct} onChange={(e) => setCurPct(e.target.value)} className="w-20 rounded border border-stone-700 bg-stone-900 px-2 py-1 text-right font-bold text-white" />
                 <span>% →</span>
@@ -203,9 +205,18 @@ export default function TankModal({ row, moe, exp, onClose }: Props) {
               </div>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-stone-900 p-2"><p className="text-[11px] text-stone-400">Hoidmiseks (0%)</p><p className="text-base font-bold text-white">{fmtNum(holdDmg)}</p></div>
-              <div className="rounded-lg bg-stone-900 p-2"><p className="text-[11px] text-stone-400">Tõusuks (+0.5%)</p><p className="text-base font-bold text-amber-300">{fmtNum(stepDmg)}</p></div>
-              <div className="rounded-lg bg-stone-900 p-2"><p className="text-[11px] text-stone-400">Lahinguid ({goalPct}%)</p><p className="text-base font-bold text-emerald-400">{battlesLeft === null ? '∞' : `~${battlesLeft}`}</p></div>
+              <div className="rounded-lg bg-stone-900 p-2">
+                <p className="text-[11px] text-stone-400">{lang === 'en' ? 'To hold (0%)' : lang === 'ru' ? 'Для удержания (0%)' : 'Hoidmiseks (0%)'}</p>
+                <p className="text-base font-bold text-white">{fmtNum(holdDmg)}</p>
+              </div>
+              <div className="rounded-lg bg-stone-900 p-2">
+                <p className="text-[11px] text-stone-400">{lang === 'en' ? 'To gain (+0.5%)' : lang === 'ru' ? 'Для роста (+0.5%)' : 'Tõusuks (+0.5%)'}</p>
+                <p className="text-base font-bold text-amber-300">{fmtNum(stepDmg)}</p>
+              </div>
+              <div className="rounded-lg bg-stone-900 p-2">
+                <p className="text-[11px] text-stone-400">{lang === 'en' ? `Battles (${goalPct}%)` : lang === 'ru' ? `Боёв (${goalPct}%)` : `Lahinguid (${goalPct}%)`}</p>
+                <p className="text-base font-bold text-emerald-400">{battlesLeft === null ? '∞' : `~${battlesLeft}`}</p>
+              </div>
             </div>
           </div>
         )}
