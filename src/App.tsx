@@ -1310,7 +1310,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
   </div>
                 ) : viewMode === 'moe3' ? (
                   <ThreeMoeTable
-                    rows={paginated}
+                                        rows={filtered}
                     moeReqs={moeReqs}
                     moeHistory={moeHistoryMap}
                     achievements={achievements}
@@ -1356,7 +1356,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                 })}
               </div>
             )}
-                        {viewMode !== 'techtree' && totalPages > 1 && (
+                                       {viewMode !== 'techtree' && viewMode !== 'moe3' && totalPages > 1 && (
               <div className="mt-6 flex items-center justify-center gap-3">
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
