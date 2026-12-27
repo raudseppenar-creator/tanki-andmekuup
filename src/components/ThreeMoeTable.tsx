@@ -108,6 +108,8 @@ export default function ThreeMoeTable({ rows, moeReqs, moeHistory, achievements,
   const T = L[lang] ?? L.et;
   const [sortCol, setSortCol] = useState<ColKey | null>(null);
   const [sortAsc, setSortAsc] = useState(false);
+    const [page, setPage] = useState(1);
+  const PAGE_SIZE = 24;
 
   const thirdMarkMap = useMemo(() => {
     const m = new Map<number, MarkAchieved>();
@@ -124,6 +126,7 @@ export default function ThreeMoeTable({ rows, moeReqs, moeHistory, achievements,
       setSortCol(col);
       setSortAsc(col === 'nation' || col === 'type' || col === 'name');
     }
+        setPage(1);
   };
 
   const sortedRows = useMemo(() => {
@@ -183,7 +186,9 @@ export default function ThreeMoeTable({ rows, moeReqs, moeHistory, achievements,
     { key: 'mastery', label: T.mastery, align: 'text-center' },
     { key: 'date3', label: T.date3, align: 'text-right' },
   ];
-
+  const totalPages = Math.max(1, Math.ceil(sortedRows.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const visibleRows = sortedRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   return (
     <div className="overflow-x-auto rounded-2xl border border-stone-800 bg-stone-900/70">
       <table className="w-full min-w-[920px] border-collapse text-left text-sm">
@@ -206,7 +211,7 @@ export default function ThreeMoeTable({ rows, moeReqs, moeHistory, achievements,
           </tr>
         </thead>
         <tbody className="divide-y divide-stone-800/70">
-          {sortedRows.map((row) => {
+                  {visibleRows.map((row) => {
             const moe = moeReqs.get(row.tank_id);
             const m65 = moe?.mark65 ?? 0;
             const m85 = moe?.mark85 ?? 0;
@@ -276,6 +281,27 @@ export default function ThreeMoeTable({ rows, moeReqs, moeHistory, achievements,
           })}
         </tbody>
       </table>
+            {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 border-t border-stone-800 py-4">
+          <button
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={safePage === 1}
+            className="rounded-lg border border-stone-700 bg-stone-900 px-4 py-2 text-sm text-stone-200 disabled:opacity-40"
+          >
+            {T.prev}
+          </button>
+          <span className="text-sm text-stone-400">
+            {safePage} / {totalPages}
+          </span>
+          <button
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={safePage === totalPages}
+            className="rounded-lg border border-stone-700 bg-stone-900 px-4 py-2 text-sm text-stone-200 disabled:opacity-40"
+          >
+            {T.next}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
