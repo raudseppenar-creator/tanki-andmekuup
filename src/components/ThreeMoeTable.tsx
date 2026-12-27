@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import type { TankMoE, TankRow } from '../types';
 import { fmtNum, ROMAN } from '../utils';
 
@@ -13,25 +14,43 @@ type Props = {
   lang: 'et' | 'en' | 'ru';
 };
 
+type ColKey = 'nation' | 'type' | 'tier' | 'name' | 'm65' | 'm85' | 'm95' | 'm100' | 'trend' | 'yourMoe' | 'mastery' | 'date3';
+
 const L = {
-  et: { nation: 'Riik', type: 'Tüüp', tier: 'Tase', name: 'Tank', trend: '30p Trend', yourMoe: 'Sinu MoE', mastery: 'Mastery', date3: '3. Mark aeg', battles: 'lah.' },
-  en: { nation: 'Nation', type: 'Type', tier: 'Tier', name: 'Name', trend: '30d Trend', yourMoe: 'Your MoE', mastery: 'Mastery', date3: '3rd Mark Date', battles: 'battles' },
-  ru: { nation: 'Нация', type: 'Тип', tier: 'Ур.', name: 'Танк', trend: '30д Тренд', yourMoe: 'Отметки', mastery: 'Мастерство', date3: 'Дата 3 отм.', battles: 'боёв' },
+  et: { nation: 'Riik', type: 'Tüüp', tier: 'Tase', name: 'Tank', trend: '30p Trend', yourMoe: 'Sinu MoE', mastery: 'Mastery', date3: '3. Mark aeg', battles: 'lah.', prev: 'Eelmine', next: 'Järgmine' },
+  en: { nation: 'Nation', type: 'Type', tier: 'Tier', name: 'Name', trend: '30d Trend', yourMoe: 'Your MoE', mastery: 'Mastery', date3: '3rd Mark Date', battles: 'battles', prev: 'Previous', next: 'Next' },
+  ru: { nation: 'Нация', type: 'Тип', tier: 'Ур.', name: 'Танк', trend: '30д Тренд', yourMoe: 'Отметки', mastery: 'Мастерство', date3: 'Дата 3 отм.', battles: 'боёв', prev: 'Назад', next: 'Вперёд' },
 };
 
-const FLAG_STYLE: Record<string, string> = {
-  ussr: 'bg-red-700 border-amber-400',
-  germany: 'bg-gradient-to-b from-black via-red-600 to-amber-400',
-  usa: 'bg-gradient-to-r from-blue-800 via-red-600 to-white',
-  france: 'bg-gradient-to-r from-blue-700 via-white to-red-600',
-  uk: 'bg-gradient-to-br from-blue-900 via-white to-red-600',
-  czech: 'bg-gradient-to-b from-white to-red-600 border-l-4 border-l-blue-800',
-  japan: 'bg-white border-red-600',
-  china: 'bg-red-600 border-amber-400',
-  poland: 'bg-gradient-to-b from-white to-red-600',
-  sweden: 'bg-blue-600 border-amber-400',
-  italy: 'bg-gradient-to-r from-emerald-600 via-white to-red-600',
-};
+function NationFlag({ nation }: { nation: string }) {
+  const s = 'inline-block h-3.5 w-5 rounded-[2px] border border-stone-600/80 shadow-xs';
+  switch (nation) {
+    case 'ussr':
+      return <svg viewBox="0 0 20 14" className={s}><rect width="20" height="14" fill="#cc0000" /><circle cx="5" cy="4.5" r="2" fill="#ffd700" /></svg>;
+    case 'germany':
+      return <svg viewBox="0 0 20 14" className={s}><rect width="20" height="4.7" fill="#111" /><rect y="4.7" width="20" height="4.6" fill="#dd0000" /><rect y="9.3" width="20" height="4.7" fill="#ffce00" /></svg>;
+    case 'usa':
+      return <svg viewBox="0 0 20 14" className={s}><rect width="20" height="14" fill="#fff" /><path d="M0 1h20M0 5h20M0 9h20M0 13h20" stroke="#b22234" strokeWidth="2" /><rect width="9" height="8" fill="#3c3b6e" /></svg>;
+    case 'france':
+      return <svg viewBox="0 0 20 14" className={s}><rect width="6.7" height="14" fill="#002395" /><rect x="6.7" width="6.6" height="14" fill="#fff" /><rect x="13.3" width="6.7" height="14" fill="#ed2939" /></svg>;
+    case 'uk':
+      return <svg viewBox="0 0 20 14" className={s}><rect width="20" height="14" fill="#012169" /><path d="M0 0L20 14M20 0L0 14" stroke="#fff" strokeWidth="2.5" /><path d="M10 0v14M0 7h20" stroke="#fff" strokeWidth="4" /><path d="M10 0v14M0 7h20" stroke="#c8102e" strokeWidth="2.2" /></svg>;
+    case 'czech':
+      return <svg viewBox="0 0 20 14" className={s}><rect width="20" height="7" fill="#fff" /><rect y="7" width="20" height="7" fill="#d7141a" /><polygon points="0,0 10,7 0,14" fill="#11457e" /></svg>;
+    case 'japan':
+      return <svg viewBox="0 0 20 14" className={s}><rect width="20" height="14" fill="#fff" /><circle cx="10" cy="7" r="3.6" fill="#bc002d" /></svg>;
+    case 'china':
+      return <svg viewBox="0 0 20 14" className={s}><rect width="20" height="14" fill="#de2910" /><circle cx="4.5" cy="4.5" r="2" fill="#ffde00" /><circle cx="8" cy="2.5" r="0.8" fill="#ffde00" /><circle cx="9" cy="4.5" r="0.8" fill="#ffde00" /><circle cx="8" cy="6.5" r="0.8" fill="#ffde00" /></svg>;
+    case 'poland':
+      return <svg viewBox="0 0 20 14" className={s}><rect width="20" height="7" fill="#fff" /><rect y="7" width="20" height="7" fill="#dc143c" /></svg>;
+    case 'sweden':
+      return <svg viewBox="0 0 20 14" className={s}><rect width="20" height="14" fill="#006aa7" /><path d="M7 0v14M0 7h20" stroke="#fecc02" strokeWidth="2.8" /></svg>;
+    case 'italy':
+      return <svg viewBox="0 0 20 14" className={s}><rect width="6.7" height="14" fill="#009246" /><rect x="6.7" width="6.6" height="14" fill="#fff" /><rect x="13.3" width="6.7" height="14" fill="#ce2b37" /></svg>;
+    default:
+      return <span className="text-xs text-stone-400">{nation}</span>;
+  }
+}
 
 const TYPE_ICON: Record<string, { icon: string; cls: string }> = {
   lightTank: { icon: '◆', cls: 'text-emerald-400' },
@@ -87,32 +106,107 @@ function TrendSparkline({ points }: { points: MoePoint[] }) {
 
 export default function ThreeMoeTable({ rows, moeReqs, moeHistory, achievements, onSelectTank, lang }: Props) {
   const T = L[lang] ?? L.et;
-  const thirdMarkMap = new Map<number, MarkAchieved>();
-  for (const a of achievements) {
-    if (a.mark_level === 3) thirdMarkMap.set(a.tank_id, a);
-  }
+  const [sortCol, setSortCol] = useState<ColKey | null>(null);
+  const [sortAsc, setSortAsc] = useState(false);
+
+  const thirdMarkMap = useMemo(() => {
+    const m = new Map<number, MarkAchieved>();
+    for (const a of achievements) {
+      if (a.mark_level === 3) m.set(a.tank_id, a);
+    }
+    return m;
+  }, [achievements]);
+
+  const handleSort = (col: ColKey) => {
+    if (sortCol === col) {
+      setSortAsc((v) => !v);
+    } else {
+      setSortCol(col);
+      setSortAsc(col === 'nation' || col === 'type' || col === 'name');
+    }
+  };
+
+  const sortedRows = useMemo(() => {
+    if (!sortCol) return rows;
+    const dir = sortAsc ? 1 : -1;
+    const trendPct = (id: number) => {
+      const pts = moeHistory.get(id) ?? [];
+      if (pts.length < 2 || pts[0].mark95 <= 0) return -999;
+      return ((pts[pts.length - 1].mark95 - pts[0].mark95) / pts[0].mark95) * 100;
+    };
+    return [...rows].sort((a, b) => {
+      switch (sortCol) {
+        case 'nation':
+          return a.nation.localeCompare(b.nation) * dir;
+        case 'type':
+          return a.type.localeCompare(b.type) * dir;
+        case 'tier':
+          return (a.tier - b.tier || a.name.localeCompare(b.name)) * dir;
+        case 'name':
+          return a.name.localeCompare(b.name) * dir;
+        case 'm65':
+          return ((moeReqs.get(a.tank_id)?.mark65 ?? -1) - (moeReqs.get(b.tank_id)?.mark65 ?? -1)) * dir;
+        case 'm85':
+          return ((moeReqs.get(a.tank_id)?.mark85 ?? -1) - (moeReqs.get(b.tank_id)?.mark85 ?? -1)) * dir;
+        case 'm95':
+        case 'm100':
+          return ((moeReqs.get(a.tank_id)?.mark95 ?? -1) - (moeReqs.get(b.tank_id)?.mark95 ?? -1)) * dir;
+        case 'trend':
+          return (trendPct(a.tank_id) - trendPct(b.tank_id)) * dir;
+        case 'yourMoe':
+          return (a.marksOnGun - b.marksOnGun) * dir;
+        case 'mastery':
+          return ((a.markOfMastery ?? 0) - (b.markOfMastery ?? 0)) * dir;
+        case 'date3': {
+          const da = thirdMarkMap.get(a.tank_id)?.achieved_at ?? '';
+          const db = thirdMarkMap.get(b.tank_id)?.achieved_at ?? '';
+          if (!da && !db) return 0;
+          if (!da) return 1;
+          if (!db) return -1;
+          return da.localeCompare(db) * dir;
+        }
+      }
+    });
+  }, [rows, sortCol, sortAsc, moeReqs, moeHistory, thirdMarkMap]);
+
+  const cols: { key: ColKey; label: string; align: string }[] = [
+    { key: 'nation', label: T.nation, align: 'text-center' },
+    { key: 'type', label: T.type, align: 'text-center' },
+    { key: 'tier', label: T.tier, align: 'text-center' },
+    { key: 'name', label: T.name, align: 'text-left' },
+    { key: 'm65', label: '★ 65%', align: 'text-right' },
+    { key: 'm85', label: '★★ 85%', align: 'text-right' },
+    { key: 'm95', label: '★★★ 95%', align: 'text-right' },
+    { key: 'm100', label: '100%', align: 'text-right' },
+    { key: 'trend', label: T.trend, align: 'text-center' },
+    { key: 'yourMoe', label: T.yourMoe, align: 'text-center' },
+    { key: 'mastery', label: T.mastery, align: 'text-center' },
+    { key: 'date3', label: T.date3, align: 'text-right' },
+  ];
 
   return (
     <div className="overflow-x-auto rounded-2xl border border-stone-800 bg-stone-900/70">
       <table className="w-full min-w-[920px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-stone-800 bg-stone-950/60 text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-            <th className="px-3 py-3 text-center">{T.nation}</th>
-            <th className="px-2 py-3 text-center">{T.type}</th>
-            <th className="px-2 py-3 text-center">{T.tier}</th>
-            <th className="px-3 py-3">{T.name}</th>
-            <th className="px-3 py-3 text-right">★ 65%</th>
-            <th className="px-3 py-3 text-right">★★ 85%</th>
-            <th className="px-3 py-3 text-right">★★★ 95%</th>
-            <th className="px-3 py-3 text-right">100%</th>
-            <th className="px-4 py-3 text-center">{T.trend}</th>
-            <th className="px-3 py-3 text-center">{T.yourMoe}</th>
-            <th className="px-3 py-3 text-center">{T.mastery}</th>
-            <th className="px-3 py-3 text-right">{T.date3}</th>
+            {cols.map((c) => {
+              const active = sortCol === c.key;
+              return (
+                <th
+                  key={c.key}
+                  onClick={() => handleSort(c.key)}
+                  className={`cursor-pointer select-none px-3 py-3 transition-colors hover:text-amber-300 ${c.align} ${
+                    active ? 'text-amber-400' : ''
+                  }`}
+                >
+                  {c.label} {active ? (sortAsc ? '↑' : '↓') : ''}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody className="divide-y divide-stone-800/70">
-          {rows.map((row) => {
+          {sortedRows.map((row) => {
             const moe = moeReqs.get(row.tank_id);
             const m65 = moe?.mark65 ?? 0;
             const m85 = moe?.mark85 ?? 0;
@@ -132,10 +226,7 @@ export default function ThreeMoeTable({ rows, moeReqs, moeHistory, achievements,
                 className="cursor-pointer transition hover:bg-stone-800/60"
               >
                 <td className="px-3 py-2.5 text-center">
-                  <span
-                    title={row.nation}
-                    className={`inline-block h-3.5 w-5 rounded-[2px] border border-stone-600 ${FLAG_STYLE[row.nation] ?? 'bg-stone-700'}`}
-                  />
+                  <NationFlag nation={row.nation} />
                 </td>
                 <td className={`px-2 py-2.5 text-center text-xs font-bold ${tIcon.cls}`}>{tIcon.icon}</td>
                 <td className="px-2 py-2.5 text-center font-bold text-amber-400">{ROMAN[row.tier - 1]}</td>
