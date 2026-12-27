@@ -1292,7 +1292,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                         moeState={moeState}
                         sessionBattles={sessBattles > 0 ? sessBattles : null}
                        sessionCombined={sessCombined}
-                        sessionWn8={sessionWn8}
+                       sessionWn8={sessWn8}
                         sessionTarget={targetVal}
                         achievements={achievements.filter((a) => a.tank_id === row.tank_id)}
                         onSaveThirdMark={saveThirdMark}
