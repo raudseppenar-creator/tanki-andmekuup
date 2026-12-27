@@ -52,6 +52,7 @@ export async function findPlayer(nickname: string): Promise<PlayerSearchResult |
   tank_id: number;
   max_xp?: number;
   max_frags?: number;
+     mark_of_mastery?: number;
   all: {
     battles: number;
     wins: number;
@@ -84,6 +85,7 @@ export async function fetchPlayerStats(accountId: number): Promise<TankStats[]> 
     marksOnGun: 0,
     maxXp: r.max_xp ?? 0,
 maxFrags: r.max_frags ?? 0,
+        markOfMastery: r.mark_of_mastery ?? 0,
 
   }));
 }
