@@ -11,22 +11,21 @@ type Props = {
   onClose: () => void;
     lang?: 'et' | 'en' | 'ru';
 };
-const NATION_NAMES: Record<string, string> = {
-  ussr: 'NSVL',
-  germany: 'Saksamaa',
-  usa: 'USA',
-  france: 'Prantsusmaa',
-  uk: 'Suurbritannia',
-  czech: 'Tšehhi',
-  japan: 'Jaapan',
-  china: 'Hiina',
-  poland: 'Poola',
-  sweden: 'Rootsi',
-  italy: 'Itaalia',
+const NATIONS: Record<string, Record<string, string>> = {
+  et: { ussr: 'NSVL', germany: 'Saksamaa', usa: 'USA', france: 'Prantsusmaa', uk: 'Suurbritannia', czech: 'Tšehhi', japan: 'Jaapan', china: 'Hiina', poland: 'Poola', sweden: 'Rootsi', italy: 'Itaalia' },
+  en: { ussr: 'USSR', germany: 'Germany', usa: 'USA', france: 'France', uk: 'UK', czech: 'Czechia', japan: 'Japan', china: 'China', poland: 'Poland', sweden: 'Sweden', italy: 'Italy' },
+  ru: { ussr: 'СССР', germany: 'Германия', usa: 'США', france: 'Франция', uk: 'Великобритания', czech: 'Чехия', japan: 'Япония', china: 'Китай', poland: 'Польша', sweden: 'Швеция', italy: 'Италия' },
+};
+
+const T = {
+  et: { tier: 'Tase', gun: 'Suurtükk:', alpha: 'laskekahju', close: 'Sulge', moe: 'MoE (Gunmark) nõuded', comb: 'Sinu combined:', noMoe: 'Selle tanki Gunmarki nõuded puuduvad.', wn8: 'WN8 sihtkahju (Target Damage)', yourWn8: 'Sinu WN8:', noExp: 'Oodatava kahju andmed puuduvad.', battles: 'Lahingud', wr: 'Võiduprotsent', avg: 'Keskm. dmg', xp: 'Rekord XP', frags: 'Rekord fragid', shots: 'lasku' },
+  en: { tier: 'Tier', gun: 'Gun:', alpha: 'alpha dmg', close: 'Close', moe: 'MoE (Gunmark) Requirements', comb: 'Your combined:', noMoe: 'No MoE data for this tank.', wn8: 'WN8 Target Damage', yourWn8: 'Your WN8:', noExp: 'No expected damage data.', battles: 'Battles', wr: 'Win Rate', avg: 'Avg. Dmg', xp: 'Record XP', frags: 'Record Frags', shots: 'shots' },
+  ru: { tier: 'Уровень', gun: 'Орудие:', alpha: 'альфа-урон', close: 'Закрыть', moe: 'Требования отметки (MoE)', comb: 'Ваш суммарный:', noMoe: 'Нет данных об отметках.', wn8: 'Целевой урон WN8', yourWn8: 'Ваш WN8:', noExp: 'Нет данных ожидаемого урона.', battles: 'Бои', wr: 'Процент побед', avg: 'Средн. урон', xp: 'Рекорд опыта', frags: 'Рекорд фрагов', shots: 'выстр.' },
 };
 export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props) {
   const [gun, setGun] = useState<{ gunName: string; alphaDamage: number } | null>(null);
-
+  const L = T[lang] ?? T.et;
+  const nationMap = NATIONS[lang] ?? NATIONS.et;
   useEffect(() => {
     let alive = true;
     fetchVehicleGunInfo(row.tank_id)
@@ -38,7 +37,7 @@ export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props
   }, [row.tank_id, onClose]);
 
   const alpha = gun?.alphaDamage ?? 0;
-  const shots = (dmg: number) => (alpha > 0 && dmg > 0 ? `${Math.ceil(dmg / alpha)} lasku` : null);
+   const shots = (dmg: number) => (alpha > 0 && dmg > 0 ? `${Math.ceil(dmg / alpha)} ${L.shots}` : null);
   const m65 = moe?.mark65 ?? 0;
   const m85 = moe?.mark85 ?? 0;
   const m95 = moe?.mark95 ?? 0;
@@ -82,10 +81,10 @@ export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props
             )}
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
-                  Tase {ROMAN[row.tier - 1]}
+                               <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
+                  {L.tier} {ROMAN[row.tier - 1]}
                 </span>
-                <span className="text-xs text-stone-400">{NATION_NAMES[row.nation] ?? row.nation}</span>
+                <span className="text-xs text-stone-400">{nationMap[row.nation] ?? row.nation}</span>
                 {row.marksOnGun > 0 && (
                   <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
                     {'★'.repeat(row.marksOnGun)} {row.marksOnGun}/3 GM
@@ -95,11 +94,11 @@ export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props
               <h2 className="mt-1 font-cinzel text-2xl font-bold text-amber-400">{row.name}</h2>
               {gun && (
                 <p className="mt-0.5 text-xs text-stone-400">
-                  Suurtükk: <span className="font-semibold text-stone-200">{gun.gunName}</span>
+                  {L.gun} <span className="font-semibold text-stone-200">{gun.gunName}</span>
                   {alpha > 0 && (
                     <>
                       {' · '}
-                      <span className="font-semibold text-amber-300">{alpha}</span> laskekahju
+                      <span className="font-semibold text-amber-300">{alpha}</span> {L.alpha}
                     </>
                   )}
                 </p>
@@ -110,18 +109,19 @@ export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props
             onClick={onClose}
             className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-1.5 text-xs font-semibold text-stone-300 hover:bg-stone-700 hover:text-white"
           >
-            ✕ Sulge
+                   ✕ {L.close}
           </button>
         </div>
+
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="rounded-xl border border-stone-800 bg-stone-950/60 p-4">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">
-                MoE (Gunmark) nõuded
+                {L.moe}
               </p>
               {m95 > 0 && (
                 <span className="text-xs text-stone-400">
-                  Sinu combined: <strong className="text-amber-300">{fmtNum(Math.round(row.combinedDamage))}</strong>
+                  {L.comb} <strong className="text-amber-300">{fmtNum(Math.round(row.combinedDamage))}</strong>
                 </span>
               )}
             </div>
@@ -141,16 +141,17 @@ export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props
                 ))}
               </div>
             ) : (
-              <p className="mt-4 text-xs text-stone-500">Selle tanki Gunmarki nõuded puuduvad.</p>
+              <p className="mt-4 text-xs text-stone-500">{L.noMoe}</p>
             )}
           </div>
+
           <div className="rounded-xl border border-stone-800 bg-stone-950/60 p-4">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">
-                WN8 sihtkahju (Target Damage)
+                {L.wn8}
               </p>
               <span className={`rounded px-2 py-0.5 text-xs font-bold ${wn8Color(row.wn8)}`}>
-                Sinu WN8: {row.wn8 ?? '—'} ({wn8Label(row.wn8)})
+                {L.yourWn8} {row.wn8 ?? '—'} ({wn8Label(row.wn8)})
               </span>
             </div>
             {baseDmg > 0 ? (
@@ -163,33 +164,33 @@ export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props
                   </div>
                 ))}
               </div>
-            ) : (
-              <p className="mt-4 text-xs text-stone-500">Oodatava kahju andmed puuduvad.</p>
+                        ) : (
+              <p className="mt-4 text-xs text-stone-500">{L.noExp}</p>
             )}
           </div>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
           <div className="rounded-xl border border-stone-800 bg-stone-950/50 p-3 text-center">
-            <p className="text-[11px] uppercase text-stone-400">Lahingud</p>
+            <p className="text-[11px] uppercase text-stone-400">{L.battles}</p>
             <p className="mt-1 text-base font-bold tabular-nums">{fmtNum(row.battles)}</p>
           </div>
           <div className="rounded-xl border border-stone-800 bg-stone-950/50 p-3 text-center">
-            <p className="text-[11px] uppercase text-stone-400">Võiduprotsent</p>
+            <p className="text-[11px] uppercase text-stone-400">{L.wr}</p>
             <p className="mt-1 text-base font-bold tabular-nums text-emerald-400">{row.winRate.toFixed(1)}%</p>
           </div>
           <div className="rounded-xl border border-stone-800 bg-stone-950/50 p-3 text-center">
-            <p className="text-[11px] uppercase text-stone-400">Keskm. dmg</p>
+            <p className="text-[11px] uppercase text-stone-400">{L.avg}</p>
             <p className="mt-1 text-base font-bold tabular-nums text-amber-300">
               {fmtNum(Math.round(row.avgDirectDamage))}
             </p>
           </div>
           <div className="rounded-xl border border-stone-800 bg-stone-950/50 p-3 text-center">
-            <p className="text-[11px] uppercase text-stone-400">Rekord XP</p>
+            <p className="text-[11px] uppercase text-stone-400">{L.xp}</p>
             <p className="mt-1 text-base font-bold tabular-nums text-amber-300">{fmtNum(row.maxXp)}</p>
           </div>
           <div className="rounded-xl border border-stone-800 bg-stone-950/50 p-3 text-center">
-            <p className="text-[11px] uppercase text-stone-400">Rekord fragid</p>
+            <p className="text-[11px] uppercase text-stone-400">{L.frags}</p>
             <p className="mt-1 text-base font-bold tabular-nums text-amber-300">{row.maxFrags}</p>
           </div>
         </div>
