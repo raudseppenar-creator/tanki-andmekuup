@@ -122,7 +122,7 @@ async function syncMoeHistory() {
         .from('moe_history')
         .upsert(rows.slice(i, i + 400), { onConflict: 'tank_id,recorded_date' });
     }
-    const cutoff = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+    const cutoff = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
     await supabase.from('moe_history').delete().lt('recorded_date', cutoff);
     console.log(`Salvestati ${rows.length} tanki MoE ajalugu (${today}).`);
   } catch (e) {
