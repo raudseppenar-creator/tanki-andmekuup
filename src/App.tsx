@@ -1352,6 +1352,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
           moe={moeReqs.get(selectedTank.tank_id) ?? null}
           exp={wn8ExpRef.current.get(selectedTank.tank_id)}
           onClose={() => setSelectedTank(null)}
+                    lang={lang}
         />
       )}
                   {showWn8Modal && summary && (
