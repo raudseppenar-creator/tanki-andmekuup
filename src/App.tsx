@@ -17,6 +17,7 @@ import StatsOverview from './components/StatsOverview';
 import GunmarkHub from './components/GunmarkHub';
 import TierClassStats from './components/TierClassStats';
 import TechTreeView from './components/TechTreeView';
+import ThreeMoeTable, { type MoePoint } from './components/ThreeMoeTable';
 import { computeTankWn8, wn8Color, wn8Label } from './wn8';
 import { LANGS, TRANSLATIONS, type Lang } from './i18n';
 import { loadSession, saveSession, clearSession, sessionDeltas, type SessionSnapshot } from './session';
@@ -67,7 +68,7 @@ export default function App() {
   const [typeFilter, setTypeFilter] = useState<string[]>(TYPE_ORDER);
    const [markFilter, setMarkFilter] = useState<number | null>(null);
  const [nationFilter, setNationFilter] = useState<string | null>(null);
- const [viewMode, setViewMode] = useState<'cards' | 'table' | 'techtree'>('cards');
+ const [viewMode, setViewMode] = useState<'cards' | 'table' | 'moe3' | 'techtree'>('cards');
   const PAGE_SIZE = 24;
 const [page, setPage] = useState(1);
   const [selectedTank, setSelectedTank] = useState<TankRow | null>(null);
