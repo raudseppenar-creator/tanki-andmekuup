@@ -48,7 +48,7 @@ export default function TankModal({ row, moe, exp, onClose }: Props) {
   const curVal = Math.min(100, Math.max(0, Number(curPct) || 0));
   const holdDmg = Math.round(pctToDmg(curVal));
   const stepDmg = Math.round(holdDmg + (pctToDmg(Math.min(100, curVal + 0.5)) - holdDmg) * 50.5);
-  const battlesLeft = curVal >= goalPct ? 0 : row.combinedDamage <= pctToDmg(goalPct) ? null : Math.ceil(Math.log((row.combinedDamage - pctToDmg(goalPct)) / Math.max(1, row.combinedDamage - holdDmg)) / Math.log(101 / 99));
+   const battlesLeft = curVal >= goalPct ? 0 : row.combinedDamage <= pctToDmg(goalPct) ? null : Math.ceil(Math.log((row.combinedDamage - pctToDmg(goalPct)) / Math.max(1, row.combinedDamage - holdDmg)) / Math.log(99 / 101));
   const baseDmg = exp?.expDamage ?? 0;
    const targetDmgForWn8 = (targetWn8: number) => {
     if (baseDmg <= 0) return 0;
