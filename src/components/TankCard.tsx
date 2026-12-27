@@ -14,6 +14,7 @@ type Props = {
   targetsState: 'idle' | 'loading' | 'saving' | 'saved' | 'error';
   moe: TankMoE | null;
   moeState: 'ok' | 'unavailable';
+    moeDelta?: number | null;
   sessionBattles: number | null;
   sessionCombined: number | null;
   sessionWn8: number | null;
@@ -64,6 +65,7 @@ export default function TankCard({
   targetsState,
   moe,
   moeState,
+    moeDelta = null,
   sessionBattles,
   sessionCombined,
   sessionWn8,
@@ -121,8 +123,13 @@ export default function TankCard({
         <span className={`text-[10px] font-semibold uppercase tracking-wide ${isActive ? 'text-amber-300' : 'text-stone-400'}`}>
           {label}
         </span>
-        <span className={`text-xs font-bold tabular-nums ${isActive ? 'text-amber-200' : 'text-stone-200'}`}>
+                <span className={`text-xs font-bold tabular-nums ${isActive ? 'text-amber-200' : 'text-stone-200'}`}>
           {fmtNum(value)}
+          {label.includes('95%') && moeDelta !== null && moeDelta !== 0 && (
+            <span className={`ml-1 text-[10px] font-bold ${moeDelta < 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              ({moeDelta > 0 ? `+${moeDelta}` : moeDelta})
+            </span>
+          )}
         </span>
         <span className={`text-[10px] tabular-nums ${reached ? 'text-emerald-400' : 'text-stone-500'}`}>
           {Math.min(100, Math.round((row.combinedDamage / value) * 100))}% saavutatud
