@@ -71,7 +71,7 @@ export default function Wn8Modal({
               battlesVal += t.b;
             }
             const wn8Val = battlesVal > 0 ? Math.round(wn8Sum / battlesVal) : null;
-            if (wn8Val !== null && row.snap_date) {
+            if (wn8Val !== null && row.snap_date && battlesVal >= currentBattles * 0.85) {
               const d = new Date(`${row.snap_date}T12:00:00Z`);
               collected.push({
                 date: d.toLocaleDateString('et-EE', { day: '2-digit', month: 'short', year: 'numeric' }),
