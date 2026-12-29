@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X, TrendingUp, Loader2 } from 'lucide-react';
 import { supabase } from '../supabase';
-import { wn8Color, wn8Label, calcAccountWn8 } from '../wn8';
+import { wn8Color, wn8Label } from '../wn8';
 import { fetchWn8Expected } from '../api';
 import { fmtNum } from '../utils';
 
@@ -51,14 +51,26 @@ export default function Wn8Modal({
 
         if (data && data.length > 0) {
           for (const row of data) {
-            const tanks = (row.tanks as Array<{ id: number; b: number; w: number; d: number; f: number; s: number }>) ?? [];
-            const mapped = tanks.map((t) => ({
-              tank_id: t.id,
-              all: { battles: t.b, wins: t.w, damage_dealt: t.d, frags: t.f, spotted: t.s },
-            }));
-            const wn8Val = calcAccountWn8(mapped as never, expMap);
-            const battlesVal = tanks.reduce((sum, t) => sum + (t.b ?? 0), 0);
-
+                        const tanks = (row.tanks as Array<{ id: number; b: number; w: number; d: number; f: number; s: number }>) ?? [];
+            let wn8Sum = 0;
+            let battlesVal = 0;
+            for (const t of tanks) {
+              const exp = expMap.get(Number(t.id));
+              if (!exp || t.b <= 0) continue;
+              const rDmg = t.d / t.b / exp.expDamage;
+              const rSpot = t.s / t.b / exp.expSpot;
+              const rFrag = t.f / t.b / exp.expFrag;
+              const rWin = ((t.w / t.b) * 100) / exp.expWinRate;
+              const cWin = Math.max(0, (rWin - 0.71) / 0.29);
+              const cDmg = Math.max(0, (rDmg - 0.22) / 0.78);
+              const cap = cDmg + 0.1;
+              const cFrag = Math.max(0, Math.min(cap, (rFrag - 0.12) / 0.88));
+              const cSpot = Math.max(0, Math.min(cap, (rSpot - 0.38) / 0.62));
+              const r = 980 * cDmg + 210 * cDmg * cWin + 155 * cFrag * cWin + 75 * cSpot * cWin + 145 * Math.min(1.8, cWin);
+              wn8Sum += Math.round(r) * t.b;
+              battlesVal += t.b;
+            }
+            const wn8Val = battlesVal > 0 ? Math.round(wn8Sum / battlesVal) : null;
             if (wn8Val !== null && row.snap_date) {
               const d = new Date(`${row.snap_date}T12:00:00Z`);
               collected.push({
