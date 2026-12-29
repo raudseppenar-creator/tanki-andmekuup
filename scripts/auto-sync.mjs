@@ -24,7 +24,7 @@ async function fetchJson(endpoint, query) {
 
 async function syncPlayer(accountId) {
   const [statsData, marksData, tanksInfo] = await Promise.all([
-    fetchJson('tanks/stats', `account_id=${accountId}&fields=tank_id,all.battles,all.damage_dealt,all.damage_assisted_radio,all.damage_assisted_track`),
+        fetchJson('tanks/stats', `account_id=${accountId}&fields=tank_id,all.battles,all.wins,all.damage_dealt,all.damage_assisted_radio,all.damage_assisted_track,all.frags,all.spotted`),
     fetchJson('tanks/achievements', `account_id=${accountId}&fields=tank_id,achievements`),
     fetchJson('encyclopedia/vehicles', `fields=name`),
   ]);
@@ -101,6 +101,49 @@ async function syncPlayer(accountId) {
       .from('tank_history')
       .upsert(historyRows.slice(i, i + chunkSize), { onConflict: 'account_id,tank_id' });
   }
+    const chunkSize = 400;
+  for (let i = 0; i < historyRows.length; i += chunkSize) {
+    await supabase
+      .from('tank_history')
+      .upsert(historyRows.slice(i, i + chunkSize), { onConflict: 'account_id,tank_id' });
+  }
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const { data: existingSnapshots } = await supabase
+    .from('daily_snapshots')
+    .select('snap_date, tanks')
+    .eq('account_id', accountId)
+    .order('snap_date', { ascending: true });
+
+  const alreadyHasToday = (existingSnapshots ?? []).some((s) => s.snap_date === todayKey);
+
+  if (!alreadyHasToday && playerTanks.length >= 10) {
+    const snapPayload = playerTanks
+      .filter((t) => (t.all?.battles ?? 0) > 0)
+      .map((t) => ({
+        id: Number(t.tank_id),
+        b: t.all?.battles ?? 0,
+        w: t.all?.wins ?? 0,
+        d: Math.round(t.all?.damage_dealt ?? 0),
+        a: Math.round((t.all?.damage_assisted_radio ?? 0) + (t.all?.damage_assisted_track ?? 0)),
+        f: t.all?.frags ?? 0,
+        s: t.all?.spotted ?? 0,
+      }));
+
+    const lastSnap = existingSnapshots?.[existingSnapshots.length - 1];
+    const lastBattles = lastSnap?.tanks?.reduce((sum, t) => sum + (t.b ?? 0), 0) ?? 0;
+    const currentBattles = snapPayload.reduce((sum, t) => sum + t.b, 0);
+
+    if (snapPayload.length > 0 && currentBattles >= lastBattles) {
+      await supabase.from('daily_snapshots').insert({
+        account_id: accountId,
+        snap_date: todayKey,
+        tanks: snapPayload,
+      });
+      console.log(`Mängija ${accountId}: salvestati päeva snapshot (${todayKey}).`);
+    }
+  }
+}
 }
 
 async function syncMoeHistory() {
