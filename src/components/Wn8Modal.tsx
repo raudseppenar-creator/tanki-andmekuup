@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { X, TrendingUp, Loader2 } from 'lucide-react';
 import { supabase } from '../supabase';
-import { wn8Color, wn8Label } from '../wn8';
+import { wn8Color, wn8Label, calcAccountWn8 } from '../wn8';
+import { fetchWn8Expected } from '../api';
 import { fmtNum } from '../utils';
 
 export interface Wn8HistoryPoint {
@@ -37,23 +38,34 @@ export default function Wn8Modal({
       setLoading(true);
       const collected: Wn8HistoryPoint[] = [];
 
-           if (supabase && accountId) {
-        const { data } = await supabase
-          .from('player_history')
-          .select('recorded_date, wn8, battles')
-          .eq('account_id', accountId)
-          .order('recorded_date', { ascending: true })
-          .limit(60);
+                if (supabase && accountId) {
+        const [expMap, { data }] = await Promise.all([
+          fetchWn8Expected(),
+          supabase
+            .from('daily_snapshots')
+            .select('snap_date, tanks')
+            .eq('account_id', accountId)
+            .order('snap_date', { ascending: true })
+            .limit(60),
+        ]);
 
         if (data && data.length > 0) {
           for (const row of data) {
-            if (row.wn8 != null && row.recorded_date) {
-              const d = new Date(`${row.recorded_date}T12:00:00Z`);
+            const tanks = (row.tanks as Array<{ id: number; b: number; w: number; d: number; f: number; s: number }>) ?? [];
+            const mapped = tanks.map((t) => ({
+              tank_id: t.id,
+              all: { battles: t.b, wins: t.w, damage_dealt: t.d, frags: t.f, spotted: t.s },
+            }));
+            const wn8Val = calcAccountWn8(mapped as never, expMap);
+            const battlesVal = tanks.reduce((sum, t) => sum + (t.b ?? 0), 0);
+
+            if (wn8Val !== null && row.snap_date) {
+              const d = new Date(`${row.snap_date}T12:00:00Z`);
               collected.push({
                 date: d.toLocaleDateString('et-EE', { day: '2-digit', month: 'short', year: 'numeric' }),
                 label: d.toLocaleDateString('et-EE', { day: '2-digit', month: '2-digit' }),
-                wn8: Number(row.wn8),
-                battles: Number(row.battles ?? currentBattles),
+                wn8: wn8Val,
+                battles: battlesVal || currentBattles,
               });
             }
           }
