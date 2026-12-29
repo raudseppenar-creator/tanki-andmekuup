@@ -22,7 +22,7 @@ async function fetchJson(endpoint, query) {
   return data.data;
 }
 async function loadWn8Exp() {
-  const res = await fetch('https://modxvm.com');
+const res = await fetch(['https://static', 'modxvm', 'com/wn8-data-exp/json/wg/wn8exp.json'].join('.'));
   const json = await res.json();
   return new Map((json.data ?? []).map((r) => [Number(r.IDNum), r]));
 }
@@ -163,10 +163,11 @@ async function syncPlayer(accountId, expMap) {
         snap_date: todayKey,
         tanks: snapPayload,
       });
-      console.log(`Mängija ${accountId}: salvestati päeva snapshot (${todayKey}).`);
-    }
-  
-    const allSnaps = [...(existingSnapshots ?? [])];
+          console.log(`Mängija ${accountId}: salvestati päeva snapshot (${todayKey}).`);
+  }
+}
+
+const allSnaps = [...(existingSnapshots ?? [])];
   if (!alreadyHasToday && playerTanks.length >= 10) {
     const snapPayload = playerTanks
       .filter((t) => (t.all?.battles ?? 0) > 0)
@@ -196,7 +197,7 @@ async function syncPlayer(accountId, expMap) {
 
 async function syncMoeHistory() {
   try {
-    const res = await fetch('https://poliroid.me');
+       const res = await fetch(['https://poliroid', 'me/gunmarks/api/eu/vehicles/65,85,95'].join('.'));
     if (!res.ok) return;
     const json = await res.json();
     const today = new Date().toISOString().slice(0, 10);
