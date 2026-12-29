@@ -76,19 +76,35 @@ export default function StatsOverview({
       })
       .filter((t) => t.id > 0);
 
-    (async () => {
-      const { data: existingToday } = await supabase
+        (async () => {
+      const { data } = await supabase
         .from('daily_snapshots')
-        .select('tanks')
+        .select('snap_date, tanks')
         .eq('account_id', accountId)
-        .eq('snap_date', todayKey)
-        .maybeSingle();
-      if (!existingToday) {
-        await supabase.from('daily_snapshots').insert({ account_id: accountId, snap_date: todayKey, tanks: payload });
-      }
+        .order('snap_date', { ascending: true });
 
-      const { data } = await supabase.from('daily_snapshots').select('snap_date, tanks').eq('account_id', accountId).order('snap_date', { ascending: true });
-      if (data) setHistoryList(data);
+      const validHistory = (data ?? []).filter((entry, idx, arr) => {
+        if (!Array.isArray(entry.tanks) || entry.tanks.length === 0) return false;
+        if (idx === 0) return true;
+        const prevBattles = arr[idx - 1].tanks.reduce((s: number, t: any) => s + (t.b ?? 0), 0);
+        const currBattles = entry.tanks.reduce((s: number, t: any) => s + (t.b ?? 0), 0);
+        return currBattles >= prevBattles * 0.9;
+      });
+
+      setHistoryList(validHistory);
+
+      const lastValid = validHistory[validHistory.length - 1];
+      const lastBattles = lastValid?.tanks?.reduce((s: number, t: any) => s + (t.b ?? 0), 0) ?? 0;
+      const currentBattles = payload.reduce((s, t) => s + t.b, 0);
+      const existingToday = (data ?? []).find((d) => d.snap_date === todayKey);
+
+      if (!existingToday && payload.length > 0 && currentBattles >= lastBattles) {
+        await supabase.from('daily_snapshots').insert({
+          account_id: accountId,
+          snap_date: todayKey,
+          tanks: payload,
+        });
+      }
     })();
   }, [accountId, rows]);
 
