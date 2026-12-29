@@ -21,8 +21,38 @@ async function fetchJson(endpoint, query) {
   }
   return data.data;
 }
+async function loadWn8Exp() {
+  const res = await fetch('https://modxvm.com');
+  const json = await res.json();
+  return new Map((json.data ?? []).map((r) => [Number(r.IDNum), r]));
+}
 
-async function syncPlayer(accountId) {
+function calcOverallWn8(tanks, expMap) {
+  let wn8Sum = 0;
+  let totalBattles = 0;
+  for (const t of tanks) {
+    const exp = expMap.get(Number(t.id));
+    if (!exp || t.b <= 0) continue;
+    const rDAMAGE = (t.d / t.b) / exp.expDamage;
+    const rSPOT = (t.s / t.b) / exp.expSpot;
+    const rFRAG = (t.f / t.b) / exp.expFrag;
+    const rWIN = ((t.w / t.b) * 100) / exp.expWinRate;
+
+    const rWINc = Math.max(0, (rWIN - 0.71) / 0.29);
+    const rDAMAGEc = Math.max(0, (rDAMAGE - 0.22) / 0.78);
+    const cap = rDAMAGEc + 0.1;
+    const rFRAGc = Math.max(0, Math.min(cap, (rFRAG - 0.12) / 0.88));
+    const rSPOTc = Math.max(0, Math.min(cap, (rSPOT - 0.38) / 0.62));
+
+    const wn8 = Math.round(
+      980 * rDAMAGEc + 210 * rDAMAGEc * rWINc + 155 * rFRAGc * rWINc + 75 * rSPOTc * rWINc + 145 * Math.min(1.8, rWINc)
+    );
+    wn8Sum += wn8 * t.b;
+    totalBattles += t.b;
+  }
+  return totalBattles > 0 ? Math.round(wn8Sum / totalBattles) : null;
+}
+async function syncPlayer(accountId, expMap) {
   const [statsData, marksData, tanksInfo] = await Promise.all([
         fetchJson('tanks/stats', `account_id=${accountId}&fields=tank_id,all.battles,all.wins,all.damage_dealt,all.damage_assisted_radio,all.damage_assisted_track,all.frags,all.spotted`),
     fetchJson('tanks/achievements', `account_id=${accountId}&fields=tank_id,achievements`),
@@ -135,6 +165,32 @@ async function syncPlayer(accountId) {
       });
       console.log(`Mängija ${accountId}: salvestati päeva snapshot (${todayKey}).`);
     }
+  
+    const allSnaps = [...(existingSnapshots ?? [])];
+  if (!alreadyHasToday && playerTanks.length >= 10) {
+    const snapPayload = playerTanks
+      .filter((t) => (t.all?.battles ?? 0) > 0)
+      .map((t) => ({
+        id: Number(t.tank_id),
+        b: t.all?.battles ?? 0,
+        w: t.all?.wins ?? 0,
+        d: Math.round(t.all?.damage_dealt ?? 0),
+        a: Math.round((t.all?.damage_assisted_radio ?? 0) + (t.all?.damage_assisted_track ?? 0)),
+        f: t.all?.frags ?? 0,
+        s: t.all?.spotted ?? 0,
+      }));
+    allSnaps.push({ snap_date: todayKey, tanks: snapPayload });
+  }
+
+  for (const snap of allSnaps) {
+    const wn8Val = calcOverallWn8(snap.tanks ?? [], expMap);
+    const battlesVal = (snap.tanks ?? []).reduce((s, t) => s + (t.b ?? 0), 0);
+    if (wn8Val !== null && battlesVal > 0) {
+      await supabase.from('player_history').upsert(
+        { account_id: accountId, recorded_date: snap.snap_date, wn8: wn8Val, battles: battlesVal },
+        { onConflict: 'account_id,recorded_date' }
+      );
+    }
   }
 }
 
@@ -178,10 +234,10 @@ async function main() {
   }
 
   console.log(`Uuendan ${players.length} mängija andmeid...`);
-
+const expMap = await loadWn8Exp();
   for (const p of players) {
     try {
-      await syncPlayer(p.account_id);
+      await syncPlayer(p.account_id, expMap);
       console.log(`Valmis: ${p.nickname} (${p.account_id})`);
     } catch (e) {
       console.error(`Viga mängijaga ${p.nickname}:`, e.message);
