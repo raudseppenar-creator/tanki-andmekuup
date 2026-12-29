@@ -101,13 +101,6 @@ async function syncPlayer(accountId) {
       .from('tank_history')
       .upsert(historyRows.slice(i, i + chunkSize), { onConflict: 'account_id,tank_id' });
   }
-    const chunkSize = 400;
-  for (let i = 0; i < historyRows.length; i += chunkSize) {
-    await supabase
-      .from('tank_history')
-      .upsert(historyRows.slice(i, i + chunkSize), { onConflict: 'account_id,tank_id' });
-  }
-
   const todayKey = new Date().toISOString().slice(0, 10);
   const { data: existingSnapshots } = await supabase
     .from('daily_snapshots')
@@ -143,7 +136,6 @@ async function syncPlayer(accountId) {
       console.log(`Mängija ${accountId}: salvestati päeva snapshot (${todayKey}).`);
     }
   }
-}
 }
 
 async function syncMoeHistory() {
