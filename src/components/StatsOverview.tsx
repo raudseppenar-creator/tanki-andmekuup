@@ -319,9 +319,9 @@ const todayKey = getTallinnResetDateKey(0);
                                 : m.key === 'tier' || m.key === 'frags'
                                 ? `${sign}${diff.toFixed(2)}`
                                 : `${sign}${Math.round(diff)}`;
-                            deltaEl = (
-                              <span className={`ml-1.5 text-[11px] font-bold ${diff > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                {formatted}
+                                                       deltaEl = (
+                              <span className={`ml-1 inline-block w-14 text-left text-[11px] font-medium ${diff > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                ({formatted})
                               </span>
                             );
                           }
@@ -332,7 +332,7 @@ const todayKey = getTallinnResetDateKey(0);
                       <td key={c.key} className="px-3 py-2.5 text-right font-semibold text-stone-100">
                         <span className="inline-flex items-center justify-end">
                           {m.render(c.stats)}
-                          {deltaEl}
+                          {c.key === 'overall' && (deltaEl ?? <span className="ml-1 inline-block w-14" />)}
                         </span>
                       </td>
                     );
