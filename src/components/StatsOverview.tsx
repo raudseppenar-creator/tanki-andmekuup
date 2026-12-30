@@ -316,8 +316,17 @@ const todayKey = getTallinnResetDateKey(0);
                     else pts.push({ date: todayKeyNow, battles: overall.battles, value: curVal });
                   }
 
-                  const idx = hoverIdx !== null && pts[hoverIdx] ? hoverIdx : pts.length - 1;
-                  const pt = pts[idx];
+                                    const pos = hoverIdx !== null && pts.length > 0 ? Math.min(Math.max(hoverIdx, 0), pts.length - 1) : pts.length - 1;
+                  const i0 = Math.floor(pos);
+                  const i1 = Math.min(i0 + 1, pts.length - 1);
+                  const frac = pos - i0;
+                  const pt0 = pts[i0];
+                  const pt1 = pts[i1];
+                  const interpVal = pt0 && pt1 ? pt0.value + (pt1.value - pt0.value) * frac : pt0?.value ?? 0;
+                  const interpBattles = pt0 && pt1 ? Math.round(pt0.battles + (pt1.battles - pt0.battles) * frac) : pt0?.battles ?? 0;
+                  const nearPt = pts[Math.round(pos)];
+                  const pt = pt0 ? { date: nearPt?.date ?? pt0.date, battles: interpBattles, value: interpVal } : undefined;
+
                   const minV = pts.length ? Math.min(...pts.map((p) => p.value)) : 0;
                   const maxV = pts.length ? Math.max(...pts.map((p) => p.value)) : 1;
                   const span = maxV - minV || Math.max(Math.abs(maxV) * 0.02, 1);
@@ -325,7 +334,6 @@ const todayKey = getTallinnResetDateKey(0);
                   const W = 720, H = 175, padL = 54, padR = 20, padT = 16, padB = 26;
                   const getX = (i: number) => (pts.length <= 1 ? padL + (W - padL - padR) / 2 : padL + (i / (pts.length - 1)) * (W - padL - padR));
                   const getY = (v: number) => padT + (H - padT - padB) - ((v - yMin) / (yMax - yMin)) * (H - padT - padB);
-
                   return (
                     <tr className="bg-stone-950/80">
                       <td colSpan={cols.length + 1} className="p-4">
@@ -354,7 +362,20 @@ const todayKey = getTallinnResetDateKey(0);
                               <div><span className="text-stone-400">{lang === 'en' ? 'BATTLES: ' : lang === 'ru' ? 'БОЁВ: ' : 'LAHINGUID: '}</span><span className="font-bold text-stone-100">{pt.battles}</span></div>
                             </div>
                           )}
-                          <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible">
+                                                   <svg
+                            viewBox={`0 0 ${W} ${H}`}
+                            className="w-full cursor-crosshair overflow-visible select-none"
+                            onMouseMove={(e) => {
+                              if (pts.length <= 1) return;
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const relX = ((e.clientX - rect.left) / rect.width) * W;
+                              const ratio = Math.max(0, Math.min(1, (relX - padL) / (W - padL - padR)));
+                              const rawPos = ratio * (pts.length - 1);
+                              const nearest = Math.round(rawPos);
+                              setHoverIdx(Math.abs(rawPos - nearest) < 0.06 ? nearest : rawPos);
+                            }}
+                            onMouseLeave={() => setHoverIdx(null)}
+                          >
                             {[0, 0.25, 0.5, 0.75, 1].map((f) => {
                               const val = yMin + (yMax - yMin) * f, y = getY(val);
                               return (
@@ -365,16 +386,30 @@ const todayKey = getTallinnResetDateKey(0);
                               );
                             })}
                             {pts.length > 1 && <polyline fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeLinejoin="round" points={pts.map((p, i) => `${getX(i)},${getY(p.value)}`).join(' ')} />}
-                            {pts[idx] && <line x1={getX(idx)} y1={padT} x2={getX(idx)} y2={H - padB} stroke="#78716c" strokeDasharray="3 3" />}
                             {pts.map((p, i) => (
-                              <g key={p.date} className="cursor-pointer" onMouseEnter={() => setHoverIdx(i)} onClick={() => setHoverIdx(i)}>
-                                <circle cx={getX(i)} cy={getY(p.value)} r="12" fill="transparent" />
-                                <circle cx={getX(i)} cy={getY(p.value)} r={i === idx ? 5.5 : 3.5} fill={i === idx ? '#f59e0b' : '#1c1917'} stroke="#f59e0b" strokeWidth="2" />
+                              <g key={p.date}>
+                                <circle cx={getX(i)} cy={getY(p.value)} r={3.5} fill="#1c1917" stroke="#f59e0b" strokeWidth="2" />
                                 {(pts.length <= 8 || i === 0 || i === pts.length - 1 || i % Math.ceil(pts.length / 6) === 0) && (
                                   <text x={getX(i)} y={H - 6} textAnchor="middle" fontSize="10" fill="#a8a29e">{p.date.slice(8, 10)}.{p.date.slice(5, 7)}</text>
                                 )}
                               </g>
                             ))}
+                            {pt && (() => {
+                              const cx = getX(pos);
+                              const cy = getY(pt.value);
+                              const tx = Math.min(Math.max(cx, padL + 42), W - padR - 42);
+                              const ty = Math.max(cy - 14, 14);
+                              return (
+                                <g className="pointer-events-none">
+                                  <line x1={cx} y1={padT} x2={cx} y2={H - padB} stroke="#f59e0b" strokeOpacity="0.55" strokeDasharray="3 3" />
+                                  <circle cx={cx} cy={cy} r={5.5} fill="#f59e0b" stroke="#1c1917" strokeWidth="2" />
+                                  <rect x={tx - 42} y={ty - 13} width="84" height="18" rx="4" fill="#1c1917" stroke="#f59e0b" strokeWidth="1" />
+                                  <text x={tx} y={ty - 1} textAnchor="middle" fontSize="10" fontWeight="bold" fill="#fbbf24">
+                                    {m.fmt(pt.value)}
+                                  </text>
+                                </g>
+                              );
+                            })()}
                           </svg>
                         </div>
                       </td>
