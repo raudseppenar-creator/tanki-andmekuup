@@ -31,12 +31,33 @@ export type SessionDelta = {
 
 const keyFor = (accountId: number) => `wot-session-snapshot-${accountId}`;
 
+function getLast2AMTallinn(): Date {
+  const now = new Date();
+  const tallinnStr = now.toLocaleString('en-US', { timeZone: 'Europe/Tallinn' });
+  const tallinnNow = new Date(tallinnStr);
+  const offsetMs = now.getTime() - tallinnNow.getTime();
+
+  const resetTallinn = new Date(tallinnNow);
+  resetTallinn.setHours(2, 0, 0, 0);
+  if (tallinnNow < resetTallinn) {
+    resetTallinn.setDate(resetTallinn.getDate() - 1);
+  }
+  return new Date(resetTallinn.getTime() + offsetMs);
+}
+
 export function loadSession(accountId: number): SessionSnapshot | null {
   try {
     const raw = localStorage.getItem(keyFor(accountId));
     if (!raw) return null;
     const s = JSON.parse(raw) as SessionSnapshot;
-    return s.accountId === accountId ? s : null;
+    if (s.accountId !== accountId) return null;
+
+    if (new Date(s.startedAt) < getLast2AMTallinn()) {
+      localStorage.removeItem(keyFor(accountId));
+      return null;
+    }
+
+    return s;
   } catch {
     return null;
   }
