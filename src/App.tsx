@@ -398,15 +398,22 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
       saveLastSnapshot(player.account_id, stats);
 
         currentStatsRef.current = stats;
-                    const existingSess = loadSession(player.account_id);
-      const todayKey = new Date().toISOString().slice(0, 10);
-      const isSameDay =
-        existingSess &&
-        new Date(existingSess.startedAt ?? Date.now()).toISOString().slice(0, 10) === todayKey;
+      const existingSess = loadSession(player.account_id);
 
-      if (isSameDay) {
+      if (existingSess) {
         setSession(existingSess);
       } else {
+        const now = new Date();
+        const tallinnNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Tallinn' }));
+        const offsetMs = now.getTime() - tallinnNow.getTime();
+        const resetTallinn = new Date(tallinnNow);
+        resetTallinn.setHours(2, 0, 0, 0);
+        if (tallinnNow < resetTallinn) {
+          resetTallinn.setDate(resetTallinn.getDate() - 1);
+        }
+        const last2AmUtc = new Date(resetTallinn.getTime() + offsetMs);
+        const todayKey = `${resetTallinn.getFullYear()}-${String(resetTallinn.getMonth() + 1).padStart(2, '0')}-${String(resetTallinn.getDate()).padStart(2, '0')}`;
+
         let midnightBase: TankStats[] | null = null;
         if (supabase) {
           const { data: snapRows } = await supabase
@@ -418,8 +425,8 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
             .limit(2);
 
           const rowsList = (snapRows ?? []) as { snap_date: string; tanks: Record<string, any> }[];
-          const baseRow = rowsList.find((r) => r.snap_date < todayKey) ?? rowsList[0];
-                 if (baseRow?.tanks) {
+          const baseRow = rowsList.find((r) => r.snap_date === todayKey) ?? rowsList[0];
+          if (baseRow?.tanks) {
             const entries = Array.isArray(baseRow.tanks)
               ? baseRow.tanks.map((v: any) => [Number(v.id ?? v.t ?? v.tank_id), v] as const)
               : Object.entries(baseRow.tanks).map(([tid, v]: [string, any]) => [Number(tid), v] as const);
@@ -440,9 +447,10 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
               }));
           }
         }
+
         const created = saveSession(player.account_id, player.nickname, midnightBase ?? stats);
         if (midnightBase) {
-          created.startedAt = `${todayKey}T00:00:00.000Z`;
+          created.startedAt = last2AmUtc.toISOString();
           localStorage.setItem(`wot-session-snapshot-${player.account_id}`, JSON.stringify(created));
         }
         setSession(created);
