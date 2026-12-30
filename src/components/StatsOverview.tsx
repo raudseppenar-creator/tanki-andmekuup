@@ -261,30 +261,35 @@ const todayKey = getTallinnResetDateKey(0);
           </tr>
         </thead>
         <tbody className="divide-y divide-stone-800/60">
-                   {metricRows.map((m) => (
-            <tr key={m.key} className="hover:bg-stone-800/40">
-              <td className="py-2.5 pr-4 font-medium text-stone-300">{m.label}</td>
-              {cols.map((c) => (
-                <td key={c.key} className="px-3 py-2.5 text-right font-semibold text-stone-100">
-                  {c.key === 'overall' ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpenMetric(openMetric === m.key ? null : m.key);
-                        setHoverIdx(null);
-                      }}
-                      title={lang === 'en' ? 'Click for history chart' : lang === 'ru' ? 'Нажмите для графика' : 'Kliki ajaloo graafikuks'}
-                      className="inline-flex cursor-pointer items-center justify-end rounded px-1.5 py-0.5 transition hover:bg-amber-500/15 hover:text-amber-300"
-                    >
-                      {m.render(c.stats)}
-                    </button>
-                  ) : (
-                    m.render(c.stats)
-                  )}
+                             {metricRows.map((m) => {
+            const isOpen = openMetric === m.key;
+            return (
+              <tr
+                key={m.key}
+                onClick={() => {
+                  setOpenMetric(isOpen ? null : m.key);
+                  setHoverIdx(null);
+                }}
+                className={`group cursor-pointer transition ${
+                  isOpen ? 'bg-amber-500/10' : 'hover:bg-stone-800/60'
+                }`}
+              >
+                <td className="py-2.5 pr-4 font-medium text-stone-300 group-hover:text-amber-300">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="inline-block w-3 text-xs font-bold text-amber-400">
+                      {isOpen ? '⌄' : '›'}
+                    </span>
+                    <span>{m.label}</span>
+                  </span>
                 </td>
-              ))}
-            </tr>
-          ))}
+                {cols.map((c) => (
+                  <td key={c.key} className="px-3 py-2.5 text-right font-semibold text-stone-100">
+                    {m.render(c.stats)}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
                     <tr className="bg-stone-950/40">
             <td className="py-2 pr-4 text-xs font-medium text-stone-400">
               {lang === 'en' ? 'Tanks' : lang === 'ru' ? 'Танки' : 'Tankid'}
@@ -406,52 +411,57 @@ const todayKey = getTallinnResetDateKey(0);
         const getY = (v: number) => padT + (H - padT - padB) - ((v - yMin) / (yMax - yMin)) * (H - padT - padB);
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setOpenMetric(null)}>
-            <div className="w-full max-w-2xl rounded-2xl border border-stone-700 bg-stone-900 p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-              <div className="mb-4 flex items-start justify-between">
-                <div>
-                  <h4 className="text-base font-bold uppercase text-stone-100">
-                    📈 {activeM.label} — {lang === 'en' ? 'HISTORY' : lang === 'ru' ? 'ИСТОРИЯ' : 'AJALUGU'}
-                  </h4>
-                  <p className="text-xs text-stone-400">
-                    {lang === 'en' ? `Overall ${activeM.label} change over time` : lang === 'ru' ? `Изменение (${activeM.label}) со временем` : `Üldise näitaja (${activeM.label}) muutus ajas`}
-                  </p>
-                </div>
-                <button type="button" onClick={() => setOpenMetric(null)} className="rounded-lg p-1 text-stone-400 hover:bg-stone-800 hover:text-stone-100">✕</button>
-              </div>
-              {pt && (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-800 bg-stone-950/70 px-4 py-2.5 text-xs">
-                  <div><span className="text-stone-400">{lang === 'en' ? 'DATE: ' : lang === 'ru' ? 'ДАТА: ' : 'KUUPÄEV: '}</span><span className="font-bold text-stone-100">{pt.date}</span></div>
-                  <div><span className="text-stone-400">{activeM.label}: </span><span className="rounded bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">{activeM.fmt(pt.value)}</span></div>
-                  <div><span className="text-stone-400">{lang === 'en' ? 'BATTLES: ' : lang === 'ru' ? 'БОЁВ: ' : 'LAHINGUID: '}</span><span className="font-bold text-stone-100">{pt.battles}</span></div>
-                </div>
-              )}
-              <div className="rounded-xl border border-stone-800 bg-stone-950/50 p-3">
-                <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible">
-                  {[0, 0.25, 0.5, 0.75, 1].map((f) => {
-                    const val = yMin + (yMax - yMin) * f, y = getY(val);
-                    return (
-                      <g key={f}>
-                        <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#292524" strokeDasharray="3 3" />
-                        <text x={padL - 8} y={y + 3} textAnchor="end" fontSize="10" fill="#78716c">{activeM.fmt(val)}</text>
-                      </g>
-                    );
-                  })}
-                  {pts.length > 1 && <polyline fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeLinejoin="round" points={pts.map((p, i) => `${getX(i)},${getY(p.value)}`).join(' ')} />}
-                  {pts[idx] && <line x1={getX(idx)} y1={padT} x2={getX(idx)} y2={H - padB} stroke="#78716c" strokeDasharray="3 3" />}
-                  {pts.map((p, i) => (
-                    <g key={p.date} className="cursor-pointer" onMouseEnter={() => setHoverIdx(i)} onClick={() => setHoverIdx(i)}>
-                      <circle cx={getX(i)} cy={getY(p.value)} r="12" fill="transparent" />
-                      <circle cx={getX(i)} cy={getY(p.value)} r={i === idx ? 5.5 : 3.5} fill={i === idx ? '#f59e0b' : '#1c1917'} stroke="#f59e0b" strokeWidth="2" />
-                      {(pts.length <= 8 || i === 0 || i === pts.length - 1 || i % Math.ceil(pts.length / 6) === 0) && (
-                        <text x={getX(i)} y={H - 6} textAnchor="middle" fontSize="10" fill="#a8a29e">{p.date.slice(8, 10)}.{p.date.slice(5, 7)}</text>
-                      )}
-                    </g>
-                  ))}
-                </svg>
-              </div>
+               <div className="mt-4 rounded-xl border border-amber-500/30 bg-stone-950/80 p-4">
+        <div className="mb-3 flex items-start justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="text-amber-400">⌄</span>
+            <div>
+              <h4 className="text-sm font-bold uppercase text-amber-400">
+                {activeM.label} — {lang === 'en' ? 'HISTORY' : lang === 'ru' ? 'ИСТОРИЯ' : 'AJALUGU'}
+              </h4>
+              <p className="text-xs text-stone-400">
+                {lang === 'en' ? `Overall ${activeM.label} change over time` : lang === 'ru' ? `Изменение (${activeM.label}) со временем` : `Üldise näitaja (${activeM.label}) muutus ajas`}
+              </p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setOpenMetric(null)}
+            className="rounded-lg px-2 py-1 text-xs text-stone-400 hover:bg-stone-800 hover:text-stone-100"
+          >
+            ✕
+          </button>
+        </div>
+        {pt && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-800 bg-stone-900/90 px-3.5 py-2 text-xs">
+            <div><span className="text-stone-400">{lang === 'en' ? 'DATE: ' : lang === 'ru' ? 'ДАТА: ' : 'KUUPÄEV: '}</span><span className="font-bold text-stone-100">{pt.date}</span></div>
+            <div><span className="text-stone-400">{activeM.label}: </span><span className="rounded bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">{activeM.fmt(pt.value)}</span></div>
+            <div><span className="text-stone-400">{lang === 'en' ? 'BATTLES: ' : lang === 'ru' ? 'БОЁВ: ' : 'LAHINGUID: '}</span><span className="font-bold text-stone-100">{pt.battles}</span></div>
+          </div>
+        )}
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible">
+          {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+            const val = yMin + (yMax - yMin) * f, y = getY(val);
+            return (
+              <g key={f}>
+                <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#292524" strokeDasharray="3 3" />
+                <text x={padL - 8} y={y + 3} textAnchor="end" fontSize="10" fill="#78716c">{activeM.fmt(val)}</text>
+              </g>
+            );
+          })}
+          {pts.length > 1 && <polyline fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeLinejoin="round" points={pts.map((p, i) => `${getX(i)},${getY(p.value)}`).join(' ')} />}
+          {pts[idx] && <line x1={getX(idx)} y1={padT} x2={getX(idx)} y2={H - padB} stroke="#78716c" strokeDasharray="3 3" />}
+          {pts.map((p, i) => (
+            <g key={p.date} className="cursor-pointer" onMouseEnter={() => setHoverIdx(i)} onClick={() => setHoverIdx(i)}>
+              <circle cx={getX(i)} cy={getY(p.value)} r="12" fill="transparent" />
+              <circle cx={getX(i)} cy={getY(p.value)} r={i === idx ? 5.5 : 3.5} fill={i === idx ? '#f59e0b' : '#1c1917'} stroke="#f59e0b" strokeWidth="2" />
+              {(pts.length <= 8 || i === 0 || i === pts.length - 1 || i % Math.ceil(pts.length / 6) === 0) && (
+                <text x={getX(i)} y={H - 6} textAnchor="middle" fontSize="10" fill="#a8a29e">{p.date.slice(8, 10)}.{p.date.slice(5, 7)}</text>
+              )}
+            </g>
+          ))}
+        </svg>
+      </div>
         );
       })()}
     </div>
