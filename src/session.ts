@@ -93,8 +93,16 @@ export function clearSession(accountId?: number) {
 export function sessionDeltas(snap: SessionSnapshot, current: TankStats[]): Map<number, SessionDelta> {
   const deltas = new Map<number, SessionDelta>();
   for (const s of current) {
-    const base = snap.stats[s.tank_id];
-    if (!base) continue;
+       const base = snap.stats[s.tank_id] ?? {
+      battles: 0,
+      wins: 0,
+      damage_dealt: 0,
+      frags: 0,
+      spotted: 0,
+      dropped_capture_points: 0,
+      damage_assisted_radio: 0,
+      damage_assisted_track: 0,
+    };
     const db = s.battles - base.battles;
     if (db <= 0) continue;
     deltas.set(s.tank_id, {
