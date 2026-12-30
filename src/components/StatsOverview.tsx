@@ -230,7 +230,7 @@ const todayKey = getTallinnResetDateKey(0);
     label: string;
     val: (s: PeriodStats) => number | null;
     fmt: (v: number) => string;
-    render: (s: PeriodStats) => JSX.Element | string;
+        render: (s: PeriodStats) => any;
   }[] = [
     { key: 'battles', label: t.battles, val: (s) => s.battles, fmt: (v) => Math.round(v).toString(), render: (s) => (s.battles ? s.battles.toString() : '0') },
     { key: 'tier', label: t.avgTierRow, val: (s) => (s.avgTier === '—' ? null : parseFloat(s.avgTier)), fmt: (v) => v.toFixed(2), render: (s) => s.avgTier },
