@@ -282,11 +282,61 @@ const todayKey = getTallinnResetDateKey(0);
                       <span>{m.label}</span>
                     </span>
                   </td>
-                  {cols.map((c) => (
-                    <td key={c.key} className="px-3 py-2.5 text-right font-semibold text-stone-100">
-                      {m.render(c.stats)}
-                    </td>
-                  ))}
+                                    {cols.map((c) => {
+                    let deltaEl: any = null;
+                    if (c.key === 'overall') {
+                      const todayKeyNow = getTallinnResetDateKey(0);
+                      const baseEntry =
+                        historyList.find((e) => e.snap_date === todayKeyNow) ??
+                        historyList[historyList.length - 1];
+                      if (baseEntry) {
+                        const tierMap = new Map<number, number>(rows.map((r) => [r.tankId, r.tier]));
+                        let b = 0, w = 0, d = 0, a = 0, f = 0, tierSum = 0, tierB = 0, wn8Acc = 0, wn8B = 0;
+                        for (const tk of baseEntry.tanks ?? []) {
+                          const tb = Number(tk.b ?? 0);
+                          if (tb <= 0) continue;
+                          const tid = Number(tk.id ?? 0);
+                          const tw = Number(tk.w ?? 0), td = Number(tk.d ?? 0), ta = Number(tk.a ?? 0), tf = Number(tk.f ?? 0), ts = Number(tk.s ?? 0);
+                          b += tb; w += tw; d += td; a += ta; f += tf;
+                          const tTier = tierMap.get(tid) ?? 0;
+                          if (tTier > 0) { tierSum += tTier * tb; tierB += tb; }
+                          const twVal = computeTankWn8({ tank_id: tid, battles: tb, wins: tw, damage_dealt: td, frags: tf, spotted: ts, dropped_capture_points: 0, damage_assisted_radio: ta, damage_assisted_track: 0, marksOnGun: 0 }, wn8Exp.get(tid));
+                          if (twVal !== null) { wn8Acc += twVal * tb; wn8B += tb; }
+                        }
+                        const basePs: PeriodStats = b
+                          ? { battles: b, avgTier: tierB ? (tierSum / tierB).toFixed(2) : '—', wn8: wn8B ? Math.round(wn8Acc / wn8B) : null, winPct: ((w / b) * 100).toFixed(2) + '%', avgDmg: Math.round(d / b).toString(), avgAssist: Math.round(a / b).toString(), avgComb: Math.round((d + a) / b).toString(), frags: (f / b).toFixed(2) }
+                          : { battles: 0, avgTier: '—', wn8: null, winPct: '—', avgDmg: '—', avgAssist: '—', avgComb: '—', frags: '—' };
+                        const curV = m.val(c.stats);
+                        const oldV = m.val(basePs);
+                        if (curV !== null && oldV !== null) {
+                          const diff = curV - oldV;
+                          const eps = m.key === 'battles' || m.key === 'wn8' || m.key === 'dmg' || m.key === 'ast' || m.key === 'comb' ? 0.5 : 0.005;
+                          if (Math.abs(diff) >= eps) {
+                            const sign = diff > 0 ? '+' : '';
+                            const formatted =
+                              m.key === 'wr'
+                                ? `${sign}${diff.toFixed(2)}%`
+                                : m.key === 'tier' || m.key === 'frags'
+                                ? `${sign}${diff.toFixed(2)}`
+                                : `${sign}${Math.round(diff)}`;
+                            deltaEl = (
+                              <span className={`ml-1.5 text-[11px] font-bold ${diff > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                {formatted}
+                              </span>
+                            );
+                          }
+                        }
+                      }
+                    }
+                    return (
+                      <td key={c.key} className="px-3 py-2.5 text-right font-semibold text-stone-100">
+                        <span className="inline-flex items-center justify-end">
+                          {m.render(c.stats)}
+                          {deltaEl}
+                        </span>
+                      </td>
+                    );
+                  })}
                 </tr>
                 {isOpen && (() => {
                   const tierMap = new Map<number, number>(rows.map((r) => [r.tankId, r.tier]));
