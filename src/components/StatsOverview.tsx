@@ -64,7 +64,7 @@ export default function StatsOverview({
   const [openPeriod, setOpenPeriod] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!supabase || !accountId || rows.length < 10) return;
+    if (!supabase || !accountId || rows.length < 0) return;
 const todayKey = getTallinnResetDateKey(0);
           const rawMap = new Map<number, TankStats>(rawStats.map((rs) => [rs.tank_id, rs]));
     const payload = rows
@@ -156,11 +156,10 @@ const todayKey = getTallinnResetDateKey(0);
          const periodTanks: NonNullable<PeriodStats['tanks']> = [];
 
     for (const item of rows) {
-      const tid = Number((item as any).tankId ?? (item as any).tank_id ?? (item as any).id ?? 0);
-      const old = baseMap.get(tid);
-      if (!old) continue;
-      const diff = item.battles - old.b;
-      if (diff <= 0) continue;
+        const tid = Number((item as any).tankId ?? (item as any).tank_id ?? (item as any).id ?? 0);
+    const old = baseMap.get(tid) ?? { b: 0, w: 0, d: 0, a: 0, f: 0, s: 0 };
+    const diff = item.battles - old.b;
+    if (diff <= 0) continue;
       const dWins = Math.max(0, item.wins - (old.w ?? 0));
       const dDmg = Math.max(0, Math.round(item.avgDirectDamage * item.battles) - (old.d ?? 0));
       const dAst = Math.max(0, Math.round((item.avgSpottingAssist + item.avgTrackAssist) * item.battles) - (old.a ?? 0));
