@@ -38,7 +38,14 @@ const PERIODS: { key: string; labelKey: keyof typeof TRANSLATIONS.et; days: numb
   { key: '30d', labelKey: 'd30', days: 30 },
   { key: '60d', labelKey: 'd60', days: 60 },
 ];
-
+function getTallinnResetDateKey(daysAgo = 0): string {
+  const tallinnNow = new Date(
+    new Date().toLocaleString('en-US', { timeZone: 'Europe/Tallinn' })
+  );
+  tallinnNow.setHours(tallinnNow.getHours() - 2);
+  tallinnNow.setDate(tallinnNow.getDate() - daysAgo);
+  return `${tallinnNow.getFullYear()}-${String(tallinnNow.getMonth() + 1).padStart(2, '0')}-${String(tallinnNow.getDate()).padStart(2, '0')}`;
+}
 export default function StatsOverview({
   rows,
   accountId,
@@ -58,7 +65,7 @@ export default function StatsOverview({
 
   useEffect(() => {
     if (!supabase || !accountId || rows.length < 10) return;
-    const todayKey = new Date().toISOString().slice(0, 10);
+const todayKey = getTallinnResetDateKey(0);
           const rawMap = new Map<number, TankStats>(rawStats.map((rs) => [rs.tank_id, rs]));
     const payload = rows
       .map((item: any) => {
@@ -139,7 +146,7 @@ export default function StatsOverview({
     const empty: PeriodStats = { battles: 0, avgTier: '—', wn8: null, winPct: '—', avgDmg: '—', avgAssist: '—', avgComb: '—', frags: '—' };
     if (historyList.length === 0) return empty;
 
-    const minDate = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+ const minDate = getTallinnResetDateKey(days - 1);
     const inWindow = historyList.filter((entry) => entry.snap_date >= minDate);
     const baseline = inWindow.length > 0 ? inWindow[0] : historyList[0];
        const baseMap = new Map<number, any>(baseline.tanks.map((t: any) => [t.id, t]));
