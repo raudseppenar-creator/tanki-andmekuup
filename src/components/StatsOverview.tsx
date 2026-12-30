@@ -256,6 +256,7 @@ const todayKey = getTallinnResetDateKey(0);
               {cols.map((c) => (
                 <th key={c.key} className="px-3 py-2 text-right font-medium text-stone-300">
                   {t[c.labelKey]}
+                                  {c.key === 'overall' && <span className="ml-1 inline-block w-14" />}
                 </th>
             ))}
           </tr>
