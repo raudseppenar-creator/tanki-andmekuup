@@ -62,7 +62,8 @@ export default function StatsOverview({
   const t = TRANSLATIONS[lang];
     const [historyList, setHistoryList] = useState<{ snap_date: string; tanks: any[] }[]>([]);
   const [openPeriod, setOpenPeriod] = useState<string | null>(null);
-
+  const [openMetric, setOpenMetric] = useState<string | null>(null);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   useEffect(() => {
     if (!supabase || !accountId || rows.length < 0) return;
 const todayKey = getTallinnResetDateKey(0);
@@ -224,31 +225,22 @@ const todayKey = getTallinnResetDateKey(0);
 
   const cols = PERIODS.map((p) => ({ ...p, stats: getPeriod(p.days) }));
 
-  const metricRows: { label: string; render: (s: PeriodStats) => JSX.Element | string }[] = [
-     { label: t.battles, render: (s) => (s.battles ? s.battles.toString() : '0') },
-    { label: t.avgTierRow, render: (s) => s.avgTier },
-    {
-      label: 'WN8',
-      render: (s) =>
-        s.wn8 !== null ? (
-          
-                      <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${wn8Color(s.wn8)}`}>
-            
-          
-            {s.wn8}
-          </span>
-        ) : (
-          '—'
-        ),
-    },
-        { label: t.winRate, render: ( s) => s. winPct },
-    { label: t.avgDamage, render: ( s) => s. avgDmg },
-    { label: t.assistDmg, render: ( s) => s. avgAssist },
-    { label: t.combinedDmg, render: ( s) => s. avgComb },
-    { label: t.fragsPerBattle, render: ( s) => s. frags },
-
+    const metricRows: {
+    key: string;
+    label: string;
+    val: (s: PeriodStats) => number | null;
+    fmt: (v: number) => string;
+    render: (s: PeriodStats) => JSX.Element | string;
+  }[] = [
+    { key: 'battles', label: t.battles, val: (s) => s.battles, fmt: (v) => Math.round(v).toString(), render: (s) => (s.battles ? s.battles.toString() : '0') },
+    { key: 'tier', label: t.avgTierRow, val: (s) => (s.avgTier === '—' ? null : parseFloat(s.avgTier)), fmt: (v) => v.toFixed(2), render: (s) => s.avgTier },
+    { key: 'wn8', label: 'WN8', val: (s) => s.wn8, fmt: (v) => Math.round(v).toString(), render: (s) => s.wn8 !== null ? <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${wn8Color(s.wn8)}`}>{s.wn8}</span> : '—' },
+    { key: 'wr', label: t.winRate, val: (s) => (s.winPct === '—' ? null : parseFloat(s.winPct)), fmt: (v) => v.toFixed(2) + '%', render: (s) => s.winPct },
+    { key: 'dmg', label: t.avgDamage, val: (s) => (s.avgDmg === '—' ? null : parseFloat(s.avgDmg)), fmt: (v) => Math.round(v).toString(), render: (s) => s.avgDmg },
+    { key: 'ast', label: t.assistDmg, val: (s) => (s.avgAssist === '—' ? null : parseFloat(s.avgAssist)), fmt: (v) => Math.round(v).toString(), render: (s) => s.avgAssist },
+    { key: 'comb', label: t.combinedDmg, val: (s) => (s.avgComb === '—' ? null : parseFloat(s.avgComb)), fmt: (v) => Math.round(v).toString(), render: (s) => s.avgComb },
+    { key: 'frags', label: t.fragsPerBattle, val: (s) => (s.frags === '—' ? null : parseFloat(s.frags)), fmt: (v) => v.toFixed(2), render: (s) => s.frags },
   ];
-
   return (
     <div className="mb-6 overflow-x-auto rounded-xl border border-stone-800 bg-stone-900/80 p-4">
       <div className="mb-3 flex items-center justify-between">
@@ -269,12 +261,26 @@ const todayKey = getTallinnResetDateKey(0);
           </tr>
         </thead>
         <tbody className="divide-y divide-stone-800/60">
-          {metricRows.map((m) => (
-            <tr key={m.label} className="hover:bg-stone-800/40">
+                   {metricRows.map((m) => (
+            <tr key={m.key} className="hover:bg-stone-800/40">
               <td className="py-2.5 pr-4 font-medium text-stone-300">{m.label}</td>
               {cols.map((c) => (
                 <td key={c.key} className="px-3 py-2.5 text-right font-semibold text-stone-100">
-                  {m.render(c.stats)}
+                  {c.key === 'overall' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenMetric(openMetric === m.key ? null : m.key);
+                        setHoverIdx(null);
+                      }}
+                      title={lang === 'en' ? 'Click for history chart' : lang === 'ru' ? 'Нажмите для графика' : 'Kliki ajaloo graafikuks'}
+                      className="inline-flex cursor-pointer items-center justify-end rounded px-1.5 py-0.5 transition hover:bg-amber-500/15 hover:text-amber-300"
+                    >
+                      {m.render(c.stats)}
+                    </button>
+                  ) : (
+                    m.render(c.stats)
+                  )}
                 </td>
               ))}
             </tr>
@@ -358,6 +364,93 @@ const todayKey = getTallinnResetDateKey(0);
                 ))}
               </tbody>
             </table>
+          </div>
+        );
+      })()}
+            {openMetric && (() => {
+        const activeM = metricRows.find((m) => m.key === openMetric);
+        if (!activeM) return null;
+        const tierMap = new Map<number, number>(rows.map((r) => [r.tankId, r.tier]));
+        const pts = historyList
+          .map((entry) => {
+            let b = 0, w = 0, d = 0, a = 0, f = 0, tierSum = 0, wn8Acc = 0, wn8B = 0;
+            for (const tk of entry.tanks ?? []) {
+              const tb = Number(tk.b ?? 0);
+              if (tb <= 0) continue;
+              const tid = Number(tk.id ?? 0);
+              const tw = Number(tk.w ?? 0), td = Number(tk.d ?? 0), ta = Number(tk.a ?? 0), tf = Number(tk.f ?? 0), ts = Number(tk.s ?? 0);
+              b += tb; w += tw; d += td; a += ta; f += tf; tierSum += (tierMap.get(tid) ?? 0) * tb;
+              const twVal = computeTankWn8({ tank_id: tid, battles: tb, wins: tw, damage_dealt: td, frags: tf, spotted: ts, dropped_capture_points: 0, damage_assisted_radio: ta, damage_assisted_track: 0, marksOnGun: 0 }, wn8Exp.get(tid));
+              if (twVal !== null) { wn8Acc += twVal * tb; wn8B += tb; }
+            }
+            const ps: PeriodStats = b ? { battles: b, avgTier: (tierSum / b).toFixed(2), wn8: wn8B ? Math.round(wn8Acc / wn8B) : null, winPct: ((w / b) * 100).toFixed(2) + '%', avgDmg: Math.round(d / b).toString(), avgAssist: Math.round(a / b).toString(), avgComb: Math.round((d + a) / b).toString(), frags: (f / b).toFixed(2) } : { battles: 0, avgTier: '—', wn8: null, winPct: '—', avgDmg: '—', avgAssist: '—', avgComb: '—', frags: '—' };
+            return { date: entry.snap_date, battles: ps.battles, value: activeM.val(ps) };
+          })
+          .filter((p): p is { date: string; battles: number; value: number } => p.value !== null);
+
+        const todayKeyNow = getTallinnResetDateKey(0);
+        const curVal = activeM.val(overall);
+        if (overall.battles > 0 && curVal !== null) {
+          if (pts.length > 0 && pts[pts.length - 1].date === todayKeyNow) pts[pts.length - 1] = { date: todayKeyNow, battles: overall.battles, value: curVal };
+          else pts.push({ date: todayKeyNow, battles: overall.battles, value: curVal });
+        }
+
+        const idx = hoverIdx !== null && pts[hoverIdx] ? hoverIdx : pts.length - 1;
+        const pt = pts[idx];
+        const minV = pts.length ? Math.min(...pts.map((p) => p.value)) : 0;
+        const maxV = pts.length ? Math.max(...pts.map((p) => p.value)) : 1;
+        const span = maxV - minV || Math.max(Math.abs(maxV) * 0.02, 1);
+        const yMin = minV - span * 0.15, yMax = maxV + span * 0.15;
+        const W = 720, H = 200, padL = 54, padR = 20, padT = 18, padB = 28;
+        const getX = (i: number) => (pts.length <= 1 ? padL + (W - padL - padR) / 2 : padL + (i / (pts.length - 1)) * (W - padL - padR));
+        const getY = (v: number) => padT + (H - padT - padB) - ((v - yMin) / (yMax - yMin)) * (H - padT - padB);
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setOpenMetric(null)}>
+            <div className="w-full max-w-2xl rounded-2xl border border-stone-700 bg-stone-900 p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="mb-4 flex items-start justify-between">
+                <div>
+                  <h4 className="text-base font-bold uppercase text-stone-100">
+                    📈 {activeM.label} — {lang === 'en' ? 'HISTORY' : lang === 'ru' ? 'ИСТОРИЯ' : 'AJALUGU'}
+                  </h4>
+                  <p className="text-xs text-stone-400">
+                    {lang === 'en' ? `Overall ${activeM.label} change over time` : lang === 'ru' ? `Изменение (${activeM.label}) со временем` : `Üldise näitaja (${activeM.label}) muutus ajas`}
+                  </p>
+                </div>
+                <button type="button" onClick={() => setOpenMetric(null)} className="rounded-lg p-1 text-stone-400 hover:bg-stone-800 hover:text-stone-100">✕</button>
+              </div>
+              {pt && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-800 bg-stone-950/70 px-4 py-2.5 text-xs">
+                  <div><span className="text-stone-400">{lang === 'en' ? 'DATE: ' : lang === 'ru' ? 'ДАТА: ' : 'KUUPÄEV: '}</span><span className="font-bold text-stone-100">{pt.date}</span></div>
+                  <div><span className="text-stone-400">{activeM.label}: </span><span className="rounded bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">{activeM.fmt(pt.value)}</span></div>
+                  <div><span className="text-stone-400">{lang === 'en' ? 'BATTLES: ' : lang === 'ru' ? 'БОЁВ: ' : 'LAHINGUID: '}</span><span className="font-bold text-stone-100">{pt.battles}</span></div>
+                </div>
+              )}
+              <div className="rounded-xl border border-stone-800 bg-stone-950/50 p-3">
+                <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible">
+                  {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+                    const val = yMin + (yMax - yMin) * f, y = getY(val);
+                    return (
+                      <g key={f}>
+                        <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#292524" strokeDasharray="3 3" />
+                        <text x={padL - 8} y={y + 3} textAnchor="end" fontSize="10" fill="#78716c">{activeM.fmt(val)}</text>
+                      </g>
+                    );
+                  })}
+                  {pts.length > 1 && <polyline fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeLinejoin="round" points={pts.map((p, i) => `${getX(i)},${getY(p.value)}`).join(' ')} />}
+                  {pts[idx] && <line x1={getX(idx)} y1={padT} x2={getX(idx)} y2={H - padB} stroke="#78716c" strokeDasharray="3 3" />}
+                  {pts.map((p, i) => (
+                    <g key={p.date} className="cursor-pointer" onMouseEnter={() => setHoverIdx(i)} onClick={() => setHoverIdx(i)}>
+                      <circle cx={getX(i)} cy={getY(p.value)} r="12" fill="transparent" />
+                      <circle cx={getX(i)} cy={getY(p.value)} r={i === idx ? 5.5 : 3.5} fill={i === idx ? '#f59e0b' : '#1c1917'} stroke="#f59e0b" strokeWidth="2" />
+                      {(pts.length <= 8 || i === 0 || i === pts.length - 1 || i % Math.ceil(pts.length / 6) === 0) && (
+                        <text x={getX(i)} y={H - 6} textAnchor="middle" fontSize="10" fill="#a8a29e">{p.date.slice(8, 10)}.{p.date.slice(5, 7)}</text>
+                      )}
+                    </g>
+                  ))}
+                </svg>
+              </div>
+            </div>
           </div>
         );
       })()}
