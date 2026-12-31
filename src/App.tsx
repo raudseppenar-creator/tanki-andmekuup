@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Filter, AlertTriangle, Loader2, Crosshair, Swords, X, History, Play, RefreshCw, RotateCcw, Timer } from 'lucide-react';
+import { Search, Filter, AlertTriangle, Loader2, Crosshair, Swords, X, History, Play, RefreshCw, RotateCcw, Timer, Trophy } from 'lucide-react';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { findPlayer, fetchPlayerStats, fetchTankInfos, fetchTankMarks, fetchWn8Expected, fetchTankMoERequirements, fetchAccountMaxDamage, type Wn8Exp } from './api';
 import { supabase, isSupabaseConfigured } from './supabase';
@@ -76,7 +76,7 @@ const [page, setPage] = useState(1);
     const [showWn8Modal, setShowWn8Modal] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('combined');
   const [sortAsc, setSortAsc] = useState(false);
-  const [openTopKey, setOpenTopKey] = useState<SortKey | null>(null);
+  const [topResultsOpen, setTopResultsOpen] = useState(false);
   const [targets, setTargets] = useState<Record<number, string>>({});
   const [targetsState, setTargetsState] = useState<'idle' | 'loading' | 'saving' | 'saved' | 'error'>('idle');
   const [recent, setRecent] = useState<{ account_id: number; nickname: string }[]>([]);
@@ -1058,6 +1058,115 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
               onSelectTank={setSelectedTank}
             />
                         <TierClassStats rows={rows} lang={lang} onSelectTank={setSelectedTank} />
+                        {/* Tipptulemused */}
+            <div className="mb-4 rounded-xl border border-stone-800 bg-stone-900/70">
+              <button
+                type="button"
+                onClick={() => setTopResultsOpen((v) => !v)}
+                className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-stone-800/40"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-amber-400">{topResultsOpen ? 'v' : '>'}</span>
+                  <Trophy className="h-4 w-4 text-amber-400" />
+                  <span className="font-cinzel text-sm font-bold tracking-wide text-stone-100">
+                    {t.topResults}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-xs text-stone-400">
+                  <span>
+                    {t.bestWn8}:{' '}
+                    <strong className="text-amber-300">
+                      {fmtNum(Math.max(0, ...filtered.map((r) => r.wn8 ?? 0)))}
+                    </strong>
+                  </span>
+                  <span>
+                    {lang === 'en' ? 'Record dmg' : lang === 'ru' ? 'Рекорд. урон' : 'Rekord dmg'}:{' '}
+                    <strong className="text-amber-300">
+                      {fmtNum(Math.max(0, ...filtered.map((r) => r.maxDamage)))}
+                    </strong>
+                  </span>
+                </div>
+              </button>
+
+              {topResultsOpen && (
+                <div className="border-t border-stone-800/80 p-4">
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {[
+                      { key: 'wn8' as SortKey, label: t.bestWn8 },
+                      { key: 'maxDamage' as SortKey, label: lang === 'en' ? 'Record dmg' : lang === 'ru' ? 'Рекорд. урон' : 'Rekord dmg' },
+                      { key: 'damage' as SortKey, label: t.avgDmgShort },
+                      { key: 'assist' as SortKey, label: t.bestSpot },
+                      { key: 'battles' as SortKey, label: t.mostBattles },
+                      { key: 'maxXp' as SortKey, label: t.recordXp },
+                      { key: 'maxFrags' as SortKey, label: t.recordFrags },
+                    ].map((cat) => {
+                      const topList = [...filtered]
+                        .filter((item) => (cat.key === 'maxDamage' ? item.maxDamage > 0 : true))
+                        .sort((a, b) => {
+                          if (cat.key === 'wn8') return (b.wn8 ?? -1) - (a.wn8 ?? -1);
+                          if (cat.key === 'maxDamage') return b.maxDamage - a.maxDamage;
+                          if (cat.key === 'damage') return b.avgDirectDamage - a.avgDirectDamage;
+                          if (cat.key === 'assist')
+                            return Math.max(b.avgSpottingAssist, b.avgTrackAssist) - Math.max(a.avgSpottingAssist, a.avgTrackAssist);
+                          if (cat.key === 'battles') return b.battles - a.battles;
+                          if (cat.key === 'maxXp') return b.maxXp - a.maxXp;
+                          if (cat.key === 'maxFrags') return b.maxFrags - a.maxFrags;
+                          return b.combinedDamage - a.combinedDamage;
+                        })
+                        .slice(0, cat.key === 'maxDamage' ? 1 : 5);
+
+                      return (
+                        <div key={cat.key} className="rounded-xl border border-stone-800 bg-stone-950/60 p-3">
+                          <div className="mb-2 flex items-center justify-between">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                              {cat.label}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSortKey(cat.key);
+                                setSortAsc(false);
+                              }}
+                              className="text-[10px] text-stone-400 hover:text-amber-300"
+                            >
+                              Sorteeri ↓
+                            </button>
+                          </div>
+                          <div className="space-y-1.5">
+                            {topList.map((item, idx) => {
+                              const val =
+                                cat.key === 'wn8' ? (item.wn8 ?? '—') :
+                                cat.key === 'maxDamage' ? fmtNum(item.maxDamage) :
+                                cat.key === 'damage' ? fmtNum(Math.round(item.avgDirectDamage)) :
+                                cat.key === 'assist' ? fmtNum(Math.round(Math.max(item.avgSpottingAssist, item.avgTrackAssist))) :
+                                cat.key === 'battles' ? fmtNum(item.battles) :
+                                cat.key === 'maxXp' ? fmtNum(item.maxXp) :
+                                item.maxFrags;
+
+                              return (
+                                <button
+                                  key={item.tank_id}
+                                  type="button"
+                                  onClick={() => setSelectedTank(item)}
+                                  className="flex w-full items-center justify-between rounded-lg border border-stone-800/80 bg-stone-900/90 px-2.5 py-1.5 text-left text-xs transition-colors hover:border-amber-500/50"
+                                >
+                                  <span className="truncate font-medium text-stone-200">
+                                    <span className="mr-1.5 text-stone-500">{idx + 1}.</span>
+                                    <span className="mr-1 text-amber-400/80">T{item.tier}</span>
+                                    {item.name}
+                                  </span>
+                                  <span className="ml-2 shrink-0 font-bold text-amber-300 tabular-nums">{val}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
             {/* filtririba */}
             <div className="mb-6 rounded-xl border border-stone-800 bg-stone-900/60 p-3">
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -1122,83 +1231,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                   )}
                 </div>
               </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-stone-800/80 pt-2.5">
-             <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">{t.topResults}</span>
-            {[
-              { key: 'wn8' as SortKey, label: t.bestWn8, val: Math.max(0, ...filtered.map((r) => r.wn8 ?? 0)) },
-                  { key: 'maxDamage' as SortKey, label: lang === 'en' ? 'Record dmg' : lang === 'ru' ? 'Рекорд. урон' : 'Rekord dmg', val: Math.max(0, ...filtered.map((r) => r.maxDamage)) },
-              { key: 'damage' as SortKey, label: t.avgDmgShort, val: Math.round(Math.max(0, ...filtered.map((r) => r.avgDirectDamage))) },
-              { key: 'assist' as SortKey, label: t.bestSpot, val: Math.round(Math.max(0, ...filtered.map((r) => Math.max(r.avgSpottingAssist, r.avgTrackAssist)))) },
-              { key: 'battles' as SortKey, label: t.mostBattles, val: Math.max(0, ...filtered.map((r) => r.battles)) },
-              { key: 'maxXp' as SortKey, label: t.recordXp, val: Math.max(0, ...filtered.map((r) => r.maxXp)) },
-              { key: 'maxFrags' as SortKey, label: t.recordFrags, val: Math.max(0, ...filtered.map((r) => r.maxFrags)) },
-            ].map((btn) => (
-              <button
-                key={btn.key}
-                                 onClick={() => { setSortKey(btn.key); setSortAsc(false); setOpenTopKey((prev) => (prev === btn.key ? null : btn.key)); }}
-                className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-all ${
-                  sortKey === btn.key
-                    ? 'border-amber-400 bg-amber-950/50 text-amber-300'
-                    : 'border-stone-700 bg-stone-800/80 text-stone-300 hover:border-amber-500/50'
-                }`}
-              >
-                {btn.label}: <span className="text-amber-300">{fmtNum(btn.val)}</span>
-              </button>
-            ))}
-          </div>
-                          {openTopKey && (
-              <div className="mt-2.5 rounded-xl border border-amber-500/30 bg-stone-950/80 p-3">
-                <div className="mb-2 flex items-center justify-between text-xs">
-                  <span className="font-bold uppercase tracking-wider text-amber-300">Top 10</span>
-                  <button
-                    type="button"
-                    onClick={() => setOpenTopKey(null)}
-                    className="rounded px-2 py-0.5 text-stone-400 hover:bg-stone-800 hover:text-white"
-                  >
-                    ✕
-                  </button>
-                </div>
-                                <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-5">
-                  {[...filtered]
-                    .filter((item) => (openTopKey === 'maxDamage' ? item.maxDamage > 0 : true))
-                    .sort((a, b) => {
-                      if (openTopKey === 'wn8') return (b.wn8 ?? -1) - (a.wn8 ?? -1);
-                      if (openTopKey === 'maxDamage') return b.maxDamage - a.maxDamage;
-                      if (openTopKey === 'damage') return b.avgDirectDamage - a.avgDirectDamage;
-                      if (openTopKey === 'assist') return Math.max(b.avgSpottingAssist, b.avgTrackAssist) - Math.max(a.avgSpottingAssist, a.avgTrackAssist);
-                      if (openTopKey === 'battles') return b.battles - a.battles;
-                      if (openTopKey === 'maxXp') return b.maxXp - a.maxXp;
-                      if (openTopKey === 'maxFrags') return b.maxFrags - a.maxFrags;
-                      return b.combinedDamage - a.combinedDamage;
-                    })
-                    .slice(0, 10)
-                    .map((item, idx) => {
-                      const val =
-                        openTopKey === 'wn8' ? (item.wn8 ?? '—') :
-                        openTopKey === 'maxDamage' ? fmtNum(item.maxDamage) :
-                        openTopKey === 'damage' ? fmtNum(Math.round(item.avgDirectDamage)) :
-                        openTopKey === 'assist' ? fmtNum(Math.round(Math.max(item.avgSpottingAssist, item.avgTrackAssist))) :
-                        openTopKey === 'battles' ? fmtNum(item.battles) :
-                        openTopKey === 'maxXp' ? fmtNum(item.maxXp) :
-                        item.maxFrags;
-                      return (
-                        <button
-                          key={item.tank_id}
-                          type="button"
-                          onClick={() => setSelectedTank(item)}
-                          className="flex items-center justify-between rounded-lg border border-stone-800 bg-stone-900/90 px-2.5 py-1.5 text-left text-xs hover:border-amber-500/50"
-                        >
-                          <span className="truncate font-medium text-stone-200">
-                            <span className="mr-1 text-stone-500">{idx + 1}.</span>
-                            {item.name}
-                          </span>
-                          <span className="ml-2 shrink-0 font-bold text-amber-300 tabular-nums">{val}</span>
-                        </button>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
+              
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-stone-800/80 pt-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">{t.nation}</span>
