@@ -228,15 +228,15 @@ export default function TankCard({
               <span className="flex items-center gap-1"><Swords className="h-3 w-3 text-rose-300" />{t.fragsPerBattle}</span>
               <span className="font-semibold text-stone-200 tabular-nums">{row.avgFrags.toFixed(2)}</span>
             </div>
-            <div className="flex justify-between">
+                       <div className="flex justify-between">
               <span>{t.colRecordXp}</span>
               <span className="font-semibold text-amber-300 tabular-nums">{fmtNum(row.maxXp)}</span>
             </div>
             <div className="flex justify-between">
               <span>{t.recordFrags}</span>
               <span className="font-semibold text-amber-300 tabular-nums">{row.maxFrags}</span>
-            </div
-             <div className="flex justify-between">
+            </div>
+            <div className="flex justify-between">
               <span>Rekord kahju</span>
               <span className="font-semibold text-amber-300 tabular-nums">{fmtNum(row.maxDamage)}</span>
             </div>
@@ -251,37 +251,37 @@ export default function TankCard({
               <span className={`rounded px-2 py-0.5 font-bold tabular-nums ${wn8Color(row.wn8)}`}>{fmtNum(row.wn8)}</span>
             </div>
           )}
-           
-              <div className="mt-1 flex items-center justify-between">
-                {sessionWn8 !== null ? (
-                  <span className={`rounded px-1.5 text-[11px] font-bold tabular-nums ${wn8Color(sessionWn8)}`}>
-                    sessiooni WN8: {sessionWn8}
-                  </span>
+
+          <div className="mt-1 flex items-center justify-between">
+            {sessionWn8 !== null ? (
+              <span className={`rounded px-1.5 text-[11px] font-bold tabular-nums ${wn8Color(sessionWn8)}`}>
+                sessiooni WN8: {sessionWn8}
+              </span>
+            ) : (
+              <span />
+            )}
+            {sessionTarget !== null && (
+              <span
+                className={`flex items-center gap-1 text-[11px] font-semibold ${
+                  sessionCombined !== null && sessionCombined >= sessionTarget ? 'text-emerald-400' : 'text-rose-400'
+                }`}
+              >
+                {sessionCombined !== null && sessionCombined >= sessionTarget ? (
+                  <>
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    üle sihi ({fmtNum(sessionTarget)})
+                  </>
                 ) : (
-                  <span />
+                  <>
+                    <TrendingDown className="h-3.5 w-3.5" />
+                    alla sihi ({fmtNum(sessionTarget)})
+                  </>
                 )}
-                {sessionTarget !== null && (
-                  <span
-                    className={`flex items-center gap-1 text-[11px] font-semibold ${
-                      sessionCombined >= sessionTarget ? 'text-emerald-400' : 'text-rose-400'
-                    }`}
-                  >
-                    {sessionCombined >= sessionTarget ? (
-                      <>
-                        <TrendingUp className="h-3.5 w-3.5" />
-                        üle sihi ({fmtNum(sessionTarget)})
-                      </>
-                    ) : (
-                      <>
-                        <TrendingDown className="h-3.5 w-3.5" />
-                        alla sihi ({fmtNum(sessionTarget)})
-                      </>
-                    )}
-                  </span>
-                )}
-              </div>
-            </div>
+              </span>
+            )}
+          </div>
         </div>
+      </div>
 
       <div className="border-t border-white/5 px-4 py-3">
         {/* automaatne MoE sihtnupud ainult tasemel V-X */}
