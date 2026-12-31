@@ -212,8 +212,9 @@ export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
                         {g.marks3 > 0 && <span className="text-amber-400">★{g.marks3}</span>}
                         <span className={`rounded px-1.5 py-0.5 font-bold ${wn8Color(g.wn8)}`}>{g.wn8 ?? '—'}</span>
                       </div>
-                    </button>
+                                        </button>
                     {isOpen && (
+                      <div className="space-y-1 border-t border-stone-800/80 bg-stone-950/90 p-2">
                         {classTanks.map((r) => (
                           <div
                             key={r.tank_id}
