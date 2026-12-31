@@ -236,10 +236,12 @@ export default function TankCard({
               <span>{t.recordFrags}</span>
               <span className="font-semibold text-amber-300 tabular-nums">{row.maxFrags}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Rekord kahju</span>
-              <span className="font-semibold text-amber-300 tabular-nums">{fmtNum(row.maxDamage)}</span>
-            </div>
+                                   {row.maxDamage > 0 && (
+              <div className="flex justify-between">
+                <span>Rekord kahju</span>
+                <span className="font-semibold text-amber-300 tabular-nums">{fmtNum(row.maxDamage)}</span>
+              </div>
+            )}
           </div>
           <div className="mt-2 flex items-center justify-between rounded-lg bg-olive-900/40 px-3 py-1.5 ring-1 ring-olive-500/20">
             <span className="text-xs font-medium text-olive-200">{t.avgCombined}</span>
