@@ -236,7 +236,7 @@ export default function TankCard({
               <span>{t.recordFrags}</span>
               <span className="font-semibold text-amber-300 tabular-nums">{row.maxFrags}</span>
             </div
-                                             <div className="flex justify-between">
+             <div className="flex justify-between">
               <span>Rekord kahju</span>
               <span className="font-semibold text-amber-300 tabular-nums">{fmtNum(row.maxDamage)}</span>
             </div>
