@@ -19,6 +19,7 @@ export type TankStats = {
   marksOnGun: number;
   maxXp: number;
   maxFrags: number;
+    maxDamage: number;
     markOfMastery: number;
 };
 
@@ -56,6 +57,7 @@ export type TankRow = {
   wn8: number | null;
   maxXp: number;
   maxFrags: number;
+    maxDamage: number;
     markOfMastery: number;
 };
 
