@@ -251,7 +251,7 @@ export default function TankCard({
               <span className={`rounded px-2 py-0.5 font-bold tabular-nums ${wn8Color(row.wn8)}`}>{fmtNum(row.wn8)}</span>
             </div>
           )}
-             
+           
               <div className="mt-1 flex items-center justify-between">
                 {sessionWn8 !== null ? (
                   <span className={`rounded px-1.5 text-[11px] font-bold tabular-nums ${wn8Color(sessionWn8)}`}>
