@@ -153,6 +153,7 @@ export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
                       </div>
                     </button>
                     {isOpen && (
+                                        <div className="space-y-1 border-t border-stone-800/80 bg-stone-950/90 p-2">
                         {tierTanks.map((r) => (
                           <div
                             key={r.tank_id}
