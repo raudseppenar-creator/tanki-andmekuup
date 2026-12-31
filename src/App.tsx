@@ -544,13 +544,11 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
     setSession(saveSession(id, playerName, currentStatsRef.current));
   }, [playerName]);
 
-  const resetSession = useCallback(() => {
+    const resetSession = useCallback(() => {
     clearSession(accountIdRef.current ?? undefined);
     setSession(null);
-    if (playerName) {
-      void doSearch(playerName);
-    }
-  }, [playerName, doSearch]);
+    window.location.reload();
+  }, []);
 
   const refreshData = useCallback(async () => {
     const id = accountIdRef.current;
