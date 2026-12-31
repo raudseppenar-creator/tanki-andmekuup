@@ -401,63 +401,61 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
       saveLastSnapshot(player.account_id, stats);
 
         currentStatsRef.current = stats;
-      const existingSess = loadSession(player.account_id);
+       const now = new Date();
+ const tallinnNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Tallinn' }));
+ const offsetMs = now.getTime() - tallinnNow.getTime();
+ const resetTallinn = new Date(tallinnNow);
+ resetTallinn.setHours(2, 0, 0, 0);
+ if (tallinnNow < resetTallinn) {
+   resetTallinn.setDate(resetTallinn.getDate() - 1);
+ }
+ const last2AmUtc = new Date(resetTallinn.getTime() + offsetMs);
+ const todayKey = `${resetTallinn.getFullYear()}-${String(resetTallinn.getMonth() + 1).padStart(2, '0')}-${String(resetTallinn.getDate()).padStart(2, '0')}`;
 
-      if (existingSess) {
-        setSession(existingSess);
-      } else {
-        const now = new Date();
-        const tallinnNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Tallinn' }));
-        const offsetMs = now.getTime() - tallinnNow.getTime();
-        const resetTallinn = new Date(tallinnNow);
-        resetTallinn.setHours(2, 0, 0, 0);
-        if (tallinnNow < resetTallinn) {
-          resetTallinn.setDate(resetTallinn.getDate() - 1);
-        }
-        const last2AmUtc = new Date(resetTallinn.getTime() + offsetMs);
-        const todayKey = `${resetTallinn.getFullYear()}-${String(resetTallinn.getMonth() + 1).padStart(2, '0')}-${String(resetTallinn.getDate()).padStart(2, '0')}`;
+ const existingSess = loadSession(player.account_id);
+ const isExpired = existingSess ? new Date(existingSess.startedAt).getTime() < last2AmUtc.getTime() : true;
 
-                let midnightBase: TankStats[] | null = null;
-        let hasTodaySnap = false;
-        if (supabase) {
-          const { data: snapRows } = await supabase
-            .from('daily_snapshots')
-            .select('snap_date, tanks')
-            .eq('account_id', player.account_id)
-            .eq('snap_date', todayKey)
-            .limit(1);
+ if (existingSess && !isExpired) {
+   setSession(existingSess);
+ } else {
+   let midnightBase: TankStats[] | null = null;
+   if (supabase) {
+     const { data: snapRows } = await supabase
+       .from('daily_snapshots')
+       .select('snap_date, tanks')
+       .eq('account_id', player.account_id)
+       .lte('snap_date', todayKey)
+       .order('snap_date', { ascending: false })
+       .limit(1);
 
-          const baseRow = snapRows?.[0] as { snap_date: string; tanks: Record<string, any> } | undefined;
-          if (baseRow?.tanks) {
-            hasTodaySnap = true;
-            const entries = Array.isArray(baseRow.tanks)
-              ? baseRow.tanks.map((v: any) => [Number(v.id ?? v.t ?? v.tank_id), v] as const)
-              : Object.entries(baseRow.tanks).map(([tid, v]: [string, any]) => [Number(tid), v] as const);
+     const baseRow = snapRows?.[0] as { snap_date: string; tanks: Record<string, any> } | undefined;
+     if (baseRow?.tanks) {
+       const entries = Array.isArray(baseRow.tanks)
+         ? baseRow.tanks.map((v: any) => [Number(v.id ?? v.t ?? v.tank_id), v] as const)
+         : Object.entries(baseRow.tanks).map(([tid, v]: [string, any]) => [Number(tid), v] as const);
 
-            midnightBase = entries
-              .filter(([tid]) => Number.isFinite(tid) && tid > 0)
-              .map(([tid, v]) => ({
-                tank_id: tid,
-                battles: Number(v.b ?? 0),
-                wins: Number(v.w ?? 0),
-                damage_dealt: Number(v.d ?? 0),
-                frags: Number(v.f ?? 0),
-                spotted: Number(v.s ?? 0),
-                dropped_capture_points: 0,
-                damage_assisted_radio: Number(v.a ?? 0),
-                damage_assisted_track: 0,
-                marksOnGun: 0,
-              }));
-          }
-        }
+       midnightBase = entries
+         .filter(([tid]) => Number.isFinite(tid) && tid > 0)
+         .map(([tid, v]) => ({
+           tank_id: tid,
+           battles: Number(v.b ?? 0),
+           wins: Number(v.w ?? 0),
+           damage_dealt: Number(v.d ?? 0),
+           frags: Number(v.f ?? 0),
+           spotted: Number(v.s ?? 0),
+           dropped_capture_points: 0,
+           damage_assisted_radio: Number(v.a ?? 0),
+           damage_assisted_track: 0,
+           marksOnGun: 0,
+         }));
+     }
+   }
 
-        const created = saveSession(player.account_id, player.nickname, midnightBase ?? stats);
-        if (hasTodaySnap) {
-          created.startedAt = last2AmUtc.toISOString();
-          localStorage.setItem(`wot-session-snapshot-${player.account_id}`, JSON.stringify(created));
-        }
-        setSession(created);
-      }
+   const created = saveSession(player.account_id, player.nickname, midnightBase ?? stats);
+   created.startedAt = last2AmUtc.toISOString();
+   localStorage.setItem(`wot-session-snapshot-${player.account_id}`, JSON.stringify(created));
+   setSession(created);
+ }
 
         if (supabase) {
           void supabase
