@@ -53,7 +53,9 @@ const CLASS_NAMES: Record<Lang, Record<string, string>> = {
 export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
   const [open, setOpen] = useState(false);
     const [openTier, setOpenTier] = useState<number | null>(null);
+  const [tierPage, setTierPage] = useState(1);
   const [openClass, setOpenClass] = useState<string | null>(null);
+  const [classPage, setClassPage] = useState(1);
   const t = TEXT[lang];
   const classLabels = CLASS_NAMES[lang];
 
@@ -82,7 +84,7 @@ export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
     const top = rows
       .filter((r) => r.battles >= 50 && r.wn8 !== null)
       .sort((a, b) => (b.wn8 ?? 0) - (a.wn8 ?? 0))
-      .slice(0, 5);
+      .slice(0, 10);
 
     const bTier = [...tiers].filter((x) => x.battles >= 50 && x.wn8 !== null).sort((a, b) => (b.wn8 ?? 0) - (a.wn8 ?? 0))[0] ?? tiers[0] ?? null;
     const bClass = [...classes].filter((x) => x.battles >= 50 && x.wn8 !== null).sort((a, b) => (b.wn8 ?? 0) - (a.wn8 ?? 0))[0] ?? classes[0] ?? null;
@@ -126,14 +128,17 @@ export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
             <div className="space-y-1.5 text-xs">
               {tierStats.map((g) => {
                 const isOpen = openTier === g.tier;
-                const tierTanks = isOpen
+                               const allTierTanks = isOpen
                   ? rows.filter((r) => r.tier === g.tier).sort((a, b) => (b.wn8 ?? -1) - (a.wn8 ?? -1))
                   : [];
+                const tierPages = Math.max(1, Math.ceil(allTierTanks.length / 10));
+                const safeTierPage = Math.min(tierPage, tierPages);
+                const tierTanks = allTierTanks.slice((safeTierPage - 1) * 10, safeTierPage * 10);
                 return (
                   <div key={g.tier} className="overflow-hidden rounded-lg bg-stone-950/60">
                     <button
                       type="button"
-                      onClick={() => setOpenTier(isOpen ? null : g.tier)}
+                                          onClick={() => { setOpenTier(isOpen ? null : g.tier); setTierPage(1); }}
                       className="flex w-full items-center justify-between px-2.5 py-1.5 text-left transition hover:bg-stone-800/60"
                     >
                       <span className="flex items-center gap-1.5 font-bold text-stone-200">
@@ -148,7 +153,6 @@ export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
                       </div>
                     </button>
                     {isOpen && (
-                      <div className="max-h-56 space-y-1 overflow-y-auto border-t border-stone-800/80 bg-stone-950/90 p-2">
                         {tierTanks.map((r) => (
                           <div
                             key={r.tank_id}
@@ -165,6 +169,13 @@ export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
                             </div>
                           </div>
                         ))}
+                                          {tierPages > 1 && (
+                        <div className="mt-1.5 flex items-center justify-between border-t border-stone-800 pt-1 text-[11px] text-stone-400">
+                          <button type="button" disabled={safeTierPage <= 1} onClick={() => setTierPage((p) => p - 1)} className="px-1.5 py-0.5 hover:text-white disabled:opacity-30">← Eelmine</button>
+                          <span>Lk {safeTierPage} / {tierPages}</span>
+                          <button type="button" disabled={safeTierPage >= tierPages} onClick={() => setTierPage((p) => p + 1)} className="px-1.5 py-0.5 hover:text-white disabled:opacity-30">Järgmine →</button>
+                        </div>
+                      )}
                       </div>
                     )}
                   </div>
@@ -177,14 +188,17 @@ export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
             <div className="space-y-1.5 text-xs">
               {classStats.map((g) => {
                 const isOpen = openClass === g.type;
-                const classTanks = isOpen
+                                              const allClassTanks = isOpen
                   ? rows.filter((r) => r.type === g.type).sort((a, b) => (b.wn8 ?? -1) - (a.wn8 ?? -1))
                   : [];
+                const classPages = Math.max(1, Math.ceil(allClassTanks.length / 10));
+                const safeClassPage = Math.min(classPage, classPages);
+                const classTanks = allClassTanks.slice((safeClassPage - 1) * 10, safeClassPage * 10);
                 return (
                   <div key={g.type} className="overflow-hidden rounded-lg bg-stone-950/60">
                     <button
                       type="button"
-                      onClick={() => setOpenClass(isOpen ? null : g.type)}
+                  onClick={() => { setOpenClass(isOpen ? null : g.type); setClassPage(1); }}
                       className="flex w-full items-center justify-between px-2.5 py-1.5 text-left transition hover:bg-stone-800/60"
                     >
                       <span className="flex items-center gap-1.5 font-bold text-stone-200">
@@ -199,7 +213,6 @@ export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
                       </div>
                     </button>
                     {isOpen && (
-                      <div className="max-h-56 space-y-1 overflow-y-auto border-t border-stone-800/80 bg-stone-950/90 p-2">
                         {classTanks.map((r) => (
                           <div
                             key={r.tank_id}
@@ -218,6 +231,13 @@ export default function TierClassStats({ rows, lang, onSelectTank }: Props) {
                             </div>
                           </div>
                         ))}
+                                          {classPages > 1 && (
+                        <div className="mt-1.5 flex items-center justify-between border-t border-stone-800 pt-1 text-[11px] text-stone-400">
+                          <button type="button" disabled={safeClassPage <= 1} onClick={() => setClassPage((p) => p - 1)} className="px-1.5 py-0.5 hover:text-white disabled:opacity-30">← Eelmine</button>
+                          <span>Lk {safeClassPage} / {classPages}</span>
+                          <button type="button" disabled={safeClassPage >= classPages} onClick={() => setClassPage((p) => p + 1)} className="px-1.5 py-0.5 hover:text-white disabled:opacity-30">Järgmine →</button>
+                        </div>
+                      )}
                       </div>
                     )}
                   </div>
