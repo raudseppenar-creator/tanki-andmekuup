@@ -197,3 +197,19 @@ export async function fetchNationTechTree(nation: string): Promise<TechTreeVehic
       next_tanks: v.next_tanks ?? null,
     }));
 }
+export async function fetchAccountMaxDamage(
+  accountId: number
+): Promise<{ maxDamage: number; tankId: number } | null> {
+  const data = await fetchWg<
+    Record<string, { statistics?: { all?: { max_damage?: number; max_damage_tank_id?: number } } } | null>
+  >('/wot/account/info/', {
+    account_id: String(accountId),
+    fields: 'statistics.all.max_damage,statistics.all.max_damage_tank_id',
+  });
+  const all = data?.[String(accountId)]?.statistics?.all;
+  if (!all || !all.max_damage || !all.max_damage_tank_id) return null;
+  return {
+    maxDamage: Number(all.max_damage),
+    tankId: Number(all.max_damage_tank_id),
+  };
+}
