@@ -18,9 +18,9 @@ const NATIONS: Record<string, Record<string, string>> = {
 };
 
 const T = {
-  et: { tier: 'Tase', gun: 'Suurtükk:', alpha: 'laskekahju', close: 'Sulge', moe: 'MoE (Gunmark) nõuded', comb: 'Sinu combined:', noMoe: 'Selle tanki Gunmarki nõuded puuduvad.', wn8: 'WN8 sihtkahju (Target Damage)', yourWn8: 'Sinu WN8:', noExp: 'Oodatava kahju andmed puuduvad.', battles: 'Lahingud', wr: 'Võiduprotsent', avg: 'Keskm. dmg', xp: 'Rekord XP', frags: 'Rekord fragid', shots: 'lasku' },
-  en: { tier: 'Tier', gun: 'Gun:', alpha: 'alpha dmg', close: 'Close', moe: 'MoE (Gunmark) Requirements', comb: 'Your combined:', noMoe: 'No MoE data for this tank.', wn8: 'WN8 Target Damage', yourWn8: 'Your WN8:', noExp: 'No expected damage data.', battles: 'Battles', wr: 'Win Rate', avg: 'Avg. Dmg', xp: 'Record XP', frags: 'Record Frags', shots: 'shots' },
-  ru: { tier: 'Уровень', gun: 'Орудие:', alpha: 'альфа-урон', close: 'Закрыть', moe: 'Требования отметки (MoE)', comb: 'Ваш суммарный:', noMoe: 'Нет данных об отметках.', wn8: 'Целевой урон WN8', yourWn8: 'Ваш WN8:', noExp: 'Нет данных ожидаемого урона.', battles: 'Бои', wr: 'Процент побед', avg: 'Средн. урон', xp: 'Рекорд опыта', frags: 'Рекорд фрагов', shots: 'выстр.' },
+  et: { tier: 'Tase', gun: 'Suurtükk:', alpha: 'laskekahju', close: 'Sulge', moe: 'MoE (Gunmark) nõuded', comb: 'Sinu combined:', noMoe: 'Selle tanki Gunmarki nõuded puuduvad.', wn8: 'WN8 sihtkahju (Target Damage)', yourWn8: 'Sinu WN8:', noExp: 'Oodatava kahju andmed puuduvad.', battles: 'Lahingud', wr: 'Võiduprotsent', avg: 'Keskm. dmg', assist: 'Keskm. assist', xp: 'Rekord XP', frags: 'Rekord fragid', shots: 'lasku', achieved: 'saavutatud' },
+  en: { tier: 'Tier', gun: 'Gun:', alpha: 'alpha dmg', close: 'Close', moe: 'MoE (Gunmark) Requirements', comb: 'Your combined:', noMoe: 'No MoE data for this tank.', wn8: 'WN8 Target Damage', yourWn8: 'Your WN8:', noExp: 'No expected damage data.', battles: 'Battles', wr: 'Win Rate', avg: 'Avg. Dmg', assist: 'Avg. Assist', xp: 'Record XP', frags: 'Record Frags', shots: 'shots', achieved: 'achieved' },
+  ru: { tier: 'Уровень', gun: 'Орудие:', alpha: 'альфа-урон', close: 'Закрыть', moe: 'Требования отметки (MoE)', comb: 'Ваш суммарный:', noMoe: 'Нет данных об отметках.', wn8: 'Целевой урон WN8', yourWn8: 'Ваш WN8:', noExp: 'Нет данных ожидаемого урона.', battles: 'Бои', wr: 'Процент побед', avg: 'Средн. урон', assist: 'Средн. ассист', xp: 'Рекорд опыта', frags: 'Рекорд фрагов', shots: 'выстр.', achieved: 'достигнуто' },
 };
 export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props) {
   const [gun, setGun] = useState<{ gunName: string; alphaDamage: number } | null>(null);
@@ -127,18 +127,23 @@ export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props
             </div>
             {m95 > 0 ? (
               <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-                {[
+                                {[
                   { stars: '★ (65%)', val: m65 },
                   { stars: '★★ (85%)', val: m85 },
                   { stars: '★★★ (95%)', val: m95 },
                   { stars: '100%', val: m100 },
-                ].map((item) => (
-                  <div key={item.stars} className="rounded-lg border border-stone-800 bg-stone-900/90 p-2.5">
-                    <p className="text-[11px] font-semibold text-amber-400">{item.stars}</p>
-                    <p className="mt-1 text-lg font-bold tabular-nums text-white">{fmtNum(item.val)}</p>
-                    {shots(item.val) && <p className="mt-0.5 text-[11px] text-stone-400">{shots(item.val)}</p>}
-                  </div>
-                ))}
+                ].map((item) => {
+                  const pct = item.val > 0 ? Math.min(100, Math.round((row.combinedDamage / item.val) * 100)) : 0;
+                  const reached = pct >= 100;
+                  return (
+                    <div key={item.stars} className={`rounded-lg border p-2.5 ${reached ? 'border-emerald-500/50 bg-emerald-950/30' : 'border-stone-800 bg-stone-900/90'}`}>
+                      <p className={`text-[11px] font-semibold ${reached ? 'text-emerald-400' : 'text-amber-400'}`}>{item.stars}</p>
+                      <p className="mt-1 text-lg font-bold tabular-nums text-white">{fmtNum(item.val)}</p>
+                      {shots(item.val) && <p className="mt-0.5 text-[11px] text-stone-400">{shots(item.val)}</p>}
+                      <p className={`mt-1 text-[10px] font-semibold ${reached ? 'text-emerald-400' : 'text-stone-500'}`}>{pct}% {L.achieved}</p>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <p className="mt-4 text-xs text-stone-500">{L.noMoe}</p>
@@ -170,7 +175,7 @@ export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-6">
           <div className="rounded-xl border border-stone-800 bg-stone-950/50 p-3 text-center">
             <p className="text-[11px] uppercase text-stone-400">{L.battles}</p>
             <p className="mt-1 text-base font-bold tabular-nums">{fmtNum(row.battles)}</p>
@@ -183,6 +188,12 @@ export default function TankModal({ row, moe, exp, onClose, lang = 'et' }: Props
             <p className="text-[11px] uppercase text-stone-400">{L.avg}</p>
             <p className="mt-1 text-base font-bold tabular-nums text-amber-300">
               {fmtNum(Math.round(row.avgDirectDamage))}
+            </p>
+          </div>
+          <div className="rounded-xl border border-stone-800 bg-stone-950/50 p-3 text-center">
+            <p className="text-[11px] uppercase text-stone-400">{L.assist}</p>
+            <p className="mt-1 text-base font-bold tabular-nums text-amber-300">
+              {fmtNum(Math.max(0, Math.round(row.combinedDamage - row.avgDirectDamage)))}
             </p>
           </div>
           <div className="rounded-xl border border-stone-800 bg-stone-950/50 p-3 text-center">
