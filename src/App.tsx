@@ -41,7 +41,7 @@ const NATIONS: { key: string; label: string }[] = [
   { key: 'italy', label: 'Itaalia' },
 ];
 const NATION_LABELS: Record<string, string> = Object.fromEntries(NATIONS.map((n) => [n.key, n.label]));
-type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxXp' | 'maxFrags' | 'lastMark' | 'moe95';
+type SortKey = 'battles' | 'combined' | 'damage' | 'tier' | 'wn8' | 'winrate' | 'assist' | 'maxXp' | 'maxFrags' | 'maxDamage' | 'lastMark' | 'moe95';
 
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
@@ -51,6 +51,7 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'tier', label: 'Tieri' },
   { key: 'wn8', label: 'WN8' },
   { key: 'winrate', label: 'Võiduprotsent' },
+    { key: 'maxDamage', label: 'Rekord kahju' },
 ];
 
 export default function App() {
@@ -75,7 +76,7 @@ const [page, setPage] = useState(1);
     const [showWn8Modal, setShowWn8Modal] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('combined');
   const [sortAsc, setSortAsc] = useState(false);
-
+  const [openTopKey, setOpenTopKey] = useState<SortKey | null>(null);
   const [targets, setTargets] = useState<Record<number, string>>({});
   const [targetsState, setTargetsState] = useState<'idle' | 'loading' | 'saving' | 'saved' | 'error'>('idle');
   const [recent, setRecent] = useState<{ account_id: number; nickname: string }[]>([]);
@@ -319,6 +320,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
             wn8: computeTankWn8(s, wn8exp.get(s.tank_id)),
                     maxXp: s.maxXp,
         maxFrags: s.maxFrags,
+                    maxDamage: s.maxDamage,
                         markOfMastery: s.markOfMastery,
 
 
@@ -504,6 +506,8 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
           return (a.maxXp - b.maxXp) * dir;
                           case 'maxFrags':
           return (a.maxFrags - b.maxFrags) * dir;
+                  case 'maxDamage':
+          return (a.maxDamage - b.maxDamage) * dir;
                 case 'lastMark': {
           const aTime = achievements.find((x) => x.tank_id === a.tank_id && x.mark_level === 3)?.achieved_at ?? '';
           const bTime = achievements.find((x) => x.tank_id === b.tank_id && x.mark_level === 3)?.achieved_at ?? '';
@@ -1121,6 +1125,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
              <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">{t.topResults}</span>
             {[
               { key: 'wn8' as SortKey, label: t.bestWn8, val: Math.max(0, ...filtered.map((r) => r.wn8 ?? 0)) },
+                  { key: 'maxDamage' as SortKey, label: lang === 'en' ? 'Record dmg' : lang === 'ru' ? 'Рекорд. урон' : 'Rekord dmg', val: Math.max(0, ...filtered.map((r) => r.maxDamage)) },
               { key: 'damage' as SortKey, label: t.avgDmgShort, val: Math.round(Math.max(0, ...filtered.map((r) => r.avgDirectDamage))) },
               { key: 'assist' as SortKey, label: t.bestSpot, val: Math.round(Math.max(0, ...filtered.map((r) => Math.max(r.avgSpottingAssist, r.avgTrackAssist)))) },
               { key: 'battles' as SortKey, label: t.mostBattles, val: Math.max(0, ...filtered.map((r) => r.battles)) },
@@ -1129,7 +1134,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
             ].map((btn) => (
               <button
                 key={btn.key}
-                onClick={() => { setSortKey(btn.key); setSortAsc(false); }}
+                                 onClick={() => { setSortKey(btn.key); setSortAsc(false); setOpenTopKey((prev) => (prev === btn.key ? null : btn.key)); }}
                 className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-all ${
                   sortKey === btn.key
                     ? 'border-amber-400 bg-amber-950/50 text-amber-300'
@@ -1140,6 +1145,58 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
               </button>
             ))}
           </div>
+                          {openTopKey && (
+              <div className="mt-2.5 rounded-xl border border-amber-500/30 bg-stone-950/80 p-3">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-bold uppercase tracking-wider text-amber-300">Top 10</span>
+                  <button
+                    type="button"
+                    onClick={() => setOpenTopKey(null)}
+                    className="rounded px-2 py-0.5 text-stone-400 hover:bg-stone-800 hover:text-white"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-5">
+                  {[...filtered]
+                    .sort((a, b) => {
+                      if (openTopKey === 'wn8') return (b.wn8 ?? -1) - (a.wn8 ?? -1);
+                      if (openTopKey === 'maxDamage') return b.maxDamage - a.maxDamage;
+                      if (openTopKey === 'damage') return b.avgDirectDamage - a.avgDirectDamage;
+                      if (openTopKey === 'assist') return Math.max(b.avgSpottingAssist, b.avgTrackAssist) - Math.max(a.avgSpottingAssist, a.avgTrackAssist);
+                      if (openTopKey === 'battles') return b.battles - a.battles;
+                      if (openTopKey === 'maxXp') return b.maxXp - a.maxXp;
+                      if (openTopKey === 'maxFrags') return b.maxFrags - a.maxFrags;
+                      return b.combinedDamage - a.combinedDamage;
+                    })
+                    .slice(0, 10)
+                    .map((item, idx) => {
+                      const val =
+                        openTopKey === 'wn8' ? (item.wn8 ?? '—') :
+                        openTopKey === 'maxDamage' ? fmtNum(item.maxDamage) :
+                        openTopKey === 'damage' ? fmtNum(Math.round(item.avgDirectDamage)) :
+                        openTopKey === 'assist' ? fmtNum(Math.round(Math.max(item.avgSpottingAssist, item.avgTrackAssist))) :
+                        openTopKey === 'battles' ? fmtNum(item.battles) :
+                        openTopKey === 'maxXp' ? fmtNum(item.maxXp) :
+                        item.maxFrags;
+                      return (
+                        <button
+                          key={item.tank_id}
+                          type="button"
+                          onClick={() => setSelectedTank(item)}
+                          className="flex items-center justify-between rounded-lg border border-stone-800 bg-stone-900/90 px-2.5 py-1.5 text-left text-xs hover:border-amber-500/50"
+                        >
+                          <span className="truncate font-medium text-stone-200">
+                            <span className="mr-1 text-stone-500">{idx + 1}.</span>
+                            {item.name}
+                          </span>
+                          <span className="ml-2 shrink-0 font-bold text-amber-300 tabular-nums">{val}</span>
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-stone-800/80 pt-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">{t.nation}</span>
@@ -1175,6 +1232,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                     { key: 'tier', label: t.sortTier },
                     { key: 'wn8', label: 'WN8' },
                     { key: 'winrate', label: t.sortWinrate },
+                                      { key: 'maxDamage', label: lang === 'en' ? 'Record Damage' : lang === 'ru' ? 'Рекорд. урон' : 'Rekord kahju' },
                     { key: 'lastMark', label: lang === 'en' ? '3rd Mark time' : lang === 'ru' ? 'Время 3-й отметки' : '3. margi aeg' },
                                       { key: 'moe95', label: lang === 'en' ? '3rd Mark req (95%)' : lang === 'ru' ? 'Требование 3-й отм. (95%)' : '3. GM nõue (95%)' },
                   ].map((o) => (
