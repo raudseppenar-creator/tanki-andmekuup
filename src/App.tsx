@@ -414,19 +414,19 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
         const last2AmUtc = new Date(resetTallinn.getTime() + offsetMs);
         const todayKey = `${resetTallinn.getFullYear()}-${String(resetTallinn.getMonth() + 1).padStart(2, '0')}-${String(resetTallinn.getDate()).padStart(2, '0')}`;
 
-        let midnightBase: TankStats[] | null = null;
+                let midnightBase: TankStats[] | null = null;
+        let hasTodaySnap = false;
         if (supabase) {
           const { data: snapRows } = await supabase
             .from('daily_snapshots')
             .select('snap_date, tanks')
             .eq('account_id', player.account_id)
-            .lte('snap_date', todayKey)
-            .order('snap_date', { ascending: false })
-            .limit(2);
+            .eq('snap_date', todayKey)
+            .limit(1);
 
-          const rowsList = (snapRows ?? []) as { snap_date: string; tanks: Record<string, any> }[];
-          const baseRow = rowsList.find((r) => r.snap_date === todayKey) ?? rowsList[0];
+          const baseRow = snapRows?.[0] as { snap_date: string; tanks: Record<string, any> } | undefined;
           if (baseRow?.tanks) {
+            hasTodaySnap = true;
             const entries = Array.isArray(baseRow.tanks)
               ? baseRow.tanks.map((v: any) => [Number(v.id ?? v.t ?? v.tank_id), v] as const)
               : Object.entries(baseRow.tanks).map(([tid, v]: [string, any]) => [Number(tid), v] as const);
@@ -449,7 +449,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
         }
 
         const created = saveSession(player.account_id, player.nickname, midnightBase ?? stats);
-        if (midnightBase) {
+        if (hasTodaySnap) {
           created.startedAt = last2AmUtc.toISOString();
           localStorage.setItem(`wot-session-snapshot-${player.account_id}`, JSON.stringify(created));
         }
