@@ -11,7 +11,7 @@ import {
 } from './gunmarks';
 import type { AccountSummary, TankMoE, TankRow, TankStats } from './types';
 import TankCard from './components/TankCard';
-import TankModal from './components/TankModal';F
+import TankModal from './components/TankModal';
 import Wn8Modal from './components/Wn8Modal';
 import StatsOverview from './components/StatsOverview';
 import GunmarkHub from './components/GunmarkHub';
