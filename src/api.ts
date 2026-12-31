@@ -52,6 +52,7 @@ export async function findPlayer(nickname: string): Promise<PlayerSearchResult |
   tank_id: number;
   max_xp?: number;
   max_frags?: number;
+     max_damage?: number;
      mark_of_mastery?: number;
   all: {
     battles: number;
@@ -63,6 +64,7 @@ export async function findPlayer(nickname: string): Promise<PlayerSearchResult |
     radio_assisted_damage: number;
     track_assisted_damage: number;
 max_frags: number;
+        max_damage?: number;
 
   };
 };
@@ -85,6 +87,7 @@ export async function fetchPlayerStats(accountId: number): Promise<TankStats[]> 
     marksOnGun: 0,
     maxXp: r.max_xp ?? 0,
 maxFrags: r.max_frags ?? 0,
+        maxDamage: r.max_damage ?? r.all.max_damage ?? 0,
         markOfMastery: r.mark_of_mastery ?? 0,
 
   }));
