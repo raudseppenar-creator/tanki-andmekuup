@@ -11,7 +11,7 @@ import {
 } from './gunmarks';
 import type { AccountSummary, TankMoE, TankRow, TankStats } from './types';
 import TankCard from './components/TankCard';
-import TankModal from './components/TankModal';
+import TankModal from './components/TankModal';F
 import Wn8Modal from './components/Wn8Modal';
 import StatsOverview from './components/StatsOverview';
 import GunmarkHub from './components/GunmarkHub';
@@ -545,14 +545,12 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
   }, [playerName]);
 
   const resetSession = useCallback(() => {
-       clearSession(accountIdRef.current ?? undefined);
-    const id = accountIdRef.current;
-    if (id && currentStatsRef.current.length > 0) {
-      setSession(saveSession(id, playerName, currentStatsRef.current));
-    } else {
-      setSession(null);
+    clearSession(accountIdRef.current ?? undefined);
+    setSession(null);
+    if (playerName) {
+      void doSearch(playerName);
     }
-  }, [playerName]);
+  }, [playerName, doSearch]);
 
   const refreshData = useCallback(async () => {
     const id = accountIdRef.current;
