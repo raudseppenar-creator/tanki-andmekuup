@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Filter, AlertTriangle, Loader2, Crosshair, Swords, X, History, Play, RefreshCw, RotateCcw, Timer } from 'lucide-react';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
-import { findPlayer, fetchPlayerStats, fetchTankInfos, fetchTankMarks, fetchWn8Expected, fetchTankMoERequirements, type Wn8Exp } from './api';
+import { findPlayer, fetchPlayerStats, fetchTankInfos, fetchTankMarks, fetchWn8Expected, fetchTankMoERequirements, fetchAccountMaxDamage, type Wn8Exp } from './api';
 import { supabase, isSupabaseConfigured } from './supabase';
 import {
   fetchAccountGunmarks,
@@ -260,9 +260,10 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
         accountIdRef.current = player.account_id;
         setPlayerName(player.nickname);
 
-        const [stats, marks, savedTargets] = await Promise.all([
+               const [stats, marks, accountMaxDmg, savedTargets] = await Promise.all([
           fetchPlayerStats(player.account_id),
           fetchTankMarks(player.account_id),
+          fetchAccountMaxDamage(player.account_id).catch(() => null),
           supabase
             ? supabase
                 .from('tank_targets')
@@ -320,7 +321,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
             wn8: computeTankWn8(s, wn8exp.get(s.tank_id)),
                     maxXp: s.maxXp,
         maxFrags: s.maxFrags,
-                    maxDamage: s.maxDamage,
+                            maxDamage: accountMaxDmg && accountMaxDmg.tankId === s.tank_id ? accountMaxDmg.maxDamage : 0,
                         markOfMastery: s.markOfMastery,
 
 
@@ -1157,8 +1158,9 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                     ✕
                   </button>
                 </div>
-                <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-5">
+                                <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-5">
                   {[...filtered]
+                    .filter((item) => (openTopKey === 'maxDamage' ? item.maxDamage > 0 : true))
                     .sort((a, b) => {
                       if (openTopKey === 'wn8') return (b.wn8 ?? -1) - (a.wn8 ?? -1);
                       if (openTopKey === 'maxDamage') return b.maxDamage - a.maxDamage;
