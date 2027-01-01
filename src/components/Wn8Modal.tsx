@@ -84,19 +84,16 @@ export default function Wn8Modal({
         }
       }
 
-      if (currentWn8 !== null) {
-        const today = new Date();
-        const todayFull = today.toLocaleDateString('et-EE', { day: '2-digit', month: 'short', year: 'numeric' });
-        const todayShort = today.toLocaleDateString('et-EE', { day: '2-digit', month: '2-digit' });
-        const last = collected[collected.length - 1];
-        if (!last || last.date !== todayFull) {
-          collected.push({
-            date: todayFull,
-            label: todayShort,
-            wn8: currentWn8,
-            battles: currentBattles,
-          });
-        }
+            if (currentWn8 !== null) {
+        const now = new Date();
+        const livePt = {
+          date: now.toLocaleDateString('et-EE', { day: '2-digit', month: 'short', year: 'numeric' }),
+          label: now.toLocaleDateString('et-EE', { day: '2-digit', month: '2-digit' }),
+          wn8: currentWn8,
+          battles: currentBattles,
+        };
+        if (collected.at(-1)?.date === livePt.date) collected[collected.length - 1] = livePt;
+        else collected.push(livePt);
       }
 
       if (!cancelled) {
