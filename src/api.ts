@@ -43,19 +43,12 @@ export function fillMissingWn8Expected(
 ): Map<number, Wn8Exp> {
   const result = new Map(wn8Exp);
 
-  // Tuntud kloon-tankide otsevasted (kloon ID -> põhitanki ID)
-  const CLONE_OVERRIDES: Record<number, number> = {
-    61985: 61473, // XM94 Shadow -> XM94
-  };
-
-  for (const [cloneId, baseId] of Object.entries(CLONE_OVERRIDES)) {
-    const id = Number(cloneId);
-    const current = result.get(id);
-    const baseExp = result.get(baseId);
-    // Kasutab põhitanki normi ainult seni, kuni XVM-is pole kloonile ametlikku realistlikku normi
-    if (baseExp && (!current || current.expDamage < baseExp.expDamage * 0.75)) {
-      result.set(id, baseExp);
-    }
+    // Kui tankil (nt XM94 Shadow, ID 70689) on XVM-is liiga madal ajutine norm, eemalda see,
+  // et kood arvutaks alla 1450 dmg puhul automaatselt sama Tier + Type keskmise (kuni XVM parandab)
+  const XM94_SHADOW_ID = 70689;
+  const shadowExp = result.get(XM94_SHADOW_ID);
+  if (shadowExp && shadowExp.expDamage < 1450) {
+    result.delete(XM94_SHADOW_ID);
   }
 
   const byCleanName = new Map<string, Wn8Exp>();
