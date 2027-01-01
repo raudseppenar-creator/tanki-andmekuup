@@ -258,11 +258,12 @@ export default function Wn8NormsPanel({ wn8Exp, ownedRows, onSelectTank, lang }:
                   onClick={() => setQuery('')}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300"
                 >
-                  <X className="h-3.5 w-3.5" />
+                                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
-                    {loading ? (
+          </div>
+          {loading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-sm text-stone-400">
               <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
               <span>Laen tankide andmeid...</span>
@@ -390,12 +391,13 @@ export default function Wn8NormsPanel({ wn8Exp, ownedRows, onSelectTank, lang }:
                   >
                     Järgmine →
                   </button>
-                </div>
-                      )}
+                              </div>
+              )}
             </>
           )}
-           )}
-    </div>
+        </div>
+      )}
     </div>
   );
 }
+
