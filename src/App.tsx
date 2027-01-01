@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Filter, AlertTriangle, Loader2, Crosshair, Swords, X, History, Play, RefreshCw, RotateCcw, Timer, Trophy } from 'lucide-react';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
-import { ..., fetchWn8Expected, fillMissingWn8Expected } from './api';
+import {
+  findPlayer,
+  fetchPlayerStats,
+  fetchTankInfos,
+  fetchTankMarks,
+  fetchWn8Expected,
+  fillMissingWn8Expected,
+  fetchTankMoERequirements,
+  fetchAccountMaxDamage,
+  type Wn8Exp,
+} from './api';
 import { supabase, isSupabaseConfigured } from './supabase';
 import {
   fetchAccountGunmarks,
