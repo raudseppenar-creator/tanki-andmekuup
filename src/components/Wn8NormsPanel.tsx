@@ -262,7 +262,6 @@ export default function Wn8NormsPanel({ wn8Exp, ownedRows, onSelectTank, lang }:
                 </button>
               )}
             </div>
-          </div
                     {loading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-sm text-stone-400">
               <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
