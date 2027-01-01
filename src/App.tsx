@@ -26,6 +26,7 @@ import Wn8Modal from './components/Wn8Modal';
 import StatsOverview from './components/StatsOverview';
 import GunmarkHub from './components/GunmarkHub';
 import TierClassStats from './components/TierClassStats';
+import Wn8NormsPanel from './components/Wn8NormsPanel';
 import TechTreeView from './components/TechTreeView';
 import ThreeMoeTable, { type MoePoint } from './components/ThreeMoeTable';
 import { computeTankWn8, wn8Color, wn8Label } from './wn8';
@@ -1063,6 +1064,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
               onSelectTank={setSelectedTank}
             />
                         <TierClassStats rows={rows} lang={lang} onSelectTank={setSelectedTank} />
+            <Wn8NormsPanel wn8Exp={wn8ExpRef.current} ownedRows={rows} onSelectTank={setSelectedTank} lang={lang} />
                         {/* Tipptulemused */}
             <div className="mb-4 rounded-xl border border-stone-800 bg-stone-900/70">
               <button
