@@ -37,7 +37,66 @@ export async function fetchWn8Expected(): Promise<Map<number, Wn8Exp>> {
   }
   return map;
 }
+// LISA SEE FUNKTSIOON FAILI src/api.ts (kohe pärast fetchWn8Expected funktsiooni)
+export function fillMissingWn8Expected(
+  wn8Exp: Map<number, Wn8Exp>,
+  tankInfos: Map<number, TankInfo>
+): Map<number, Wn8Exp> {
+  const result = new Map(wn8Exp);
 
+  // 1. Ehitame nime-põhise otsingu olemasolevatest tankidest
+  const byCleanName = new Map<string, Wn8Exp>();
+  const groupSums = new Map<string, { count: number; expDamage: number; expFrag: number; expSpot: number; expDef: number; expWinRate: number }>();
+
+  const cleanName = (name: string) =>
+    name
+      .replace(/\s+(Shadow|B|FL|CL|G|GF|Miel|Mars|Obsidian|Forest Spirit|Alpine Tiger|Schwarzpanzer 58|Patriot|Liberte|Defender|Skorpion G)$/i, '')
+      .trim()
+      .toLowerCase();
+
+  for (const [id, info] of tankInfos.entries()) {
+    const exp = result.get(id);
+    if (!exp) continue;
+
+    byCleanName.set(cleanName(info.name), exp);
+
+    const key = `${info.tier}_${info.type}`;
+    const g = groupSums.get(key) ?? { count: 0, expDamage: 0, expFrag: 0, expSpot: 0, expDef: 0, expWinRate: 0 };
+    g.count++;
+    g.expDamage += exp.expDamage;
+    g.expFrag += exp.expFrag;
+    g.expSpot += exp.expSpot;
+    g.expDef += exp.expDef;
+    g.expWinRate += exp.expWinRate;
+    groupSums.set(key, g);
+  }
+
+  // 2. Täidame puuduvad tankid (kloonid või täiesti uued tankid)
+  for (const [id, info] of tankInfos.entries()) {
+    if (result.has(id)) continue;
+
+    // Proovi leida klooni põhitank nime järgi
+    const cloneMatch = byCleanName.get(cleanName(info.name));
+    if (cloneMatch) {
+      result.set(id, cloneMatch);
+      continue;
+    }
+
+    // Kui on täiesti uus tank, võta sama Tier + Type keskmine
+    const g = groupSums.get(`${info.tier}_${info.type}`);
+    if (g && g.count > 0) {
+      result.set(id, {
+        expDamage: g.expDamage / g.count,
+        expFrag: g.expFrag / g.count,
+        expSpot: g.expSpot / g.count,
+        expDef: g.expDef / g.count,
+        expWinRate: g.expWinRate / g.count,
+      });
+    }
+  }
+
+  return result;
+}
 export async function findPlayer(nickname: string): Promise<PlayerSearchResult | null> {
   const data = await fetchWg<PlayerSearchResult[] | null>('/wot/account/list/', {
     search: nickname,
