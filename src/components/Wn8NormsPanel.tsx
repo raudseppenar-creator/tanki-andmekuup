@@ -391,11 +391,11 @@ export default function Wn8NormsPanel({ wn8Exp, ownedRows, onSelectTank, lang }:
                     Järgmine →
                   </button>
                 </div>
-                        )}
+                      )}
             </>
           )}
-        </div>
-      )}
+           )}
+    </div>
     </div>
   );
 }
