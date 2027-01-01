@@ -291,7 +291,7 @@ const todayKey = getTallinnResetDateKey(0);
                         historyList.find((e) => e.snap_date === todayKeyNow) ??
                         historyList[historyList.length - 1];
                       if (baseEntry) {
-                        const tierMap = new Map<number, number>(rows.map((r) => [r.tankId, r.tier]));
+                        const tierMap = new Map<number, number>(rows.map((r: any) => [Number(r.tank_id ?? r.tankId ?? r.id ?? 0), r.tier]));
                         let b = 0, w = 0, d = 0, a = 0, f = 0, tierSum = 0, tierB = 0, wn8Acc = 0, wn8B = 0;
                         for (const tk of baseEntry.tanks ?? []) {
                           const tb = Number(tk.b ?? 0);
@@ -340,7 +340,7 @@ const todayKey = getTallinnResetDateKey(0);
                   })}
                 </tr>
                 {isOpen && (() => {
-                  const tierMap = new Map<number, number>(rows.map((r) => [r.tankId, r.tier]));
+                  const tierMap = new Map<number, number>(rows.map((r: any) => [Number(r.tank_id ?? r.tankId ?? r.id ?? 0), r.tier]));
                   const pts = historyList
                     .map((entry) => {
                       let b = 0, w = 0, d = 0, a = 0, f = 0, tierSum = 0, tierB = 0, wn8Acc = 0, wn8B = 0;
