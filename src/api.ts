@@ -37,20 +37,39 @@ export async function fetchWn8Expected(): Promise<Map<number, Wn8Exp>> {
   }
   return map;
 }
-// LISA SEE FUNKTSIOON FAILI src/api.ts (kohe pärast fetchWn8Expected funktsiooni)
 export function fillMissingWn8Expected(
   wn8Exp: Map<number, Wn8Exp>,
   tankInfos: Map<number, TankInfo>
 ): Map<number, Wn8Exp> {
   const result = new Map(wn8Exp);
 
-  // 1. Ehitame nime-põhise otsingu olemasolevatest tankidest
+  // Tuntud kloon-tankide otsevasted (kloon ID -> põhitanki ID)
+  const CLONE_OVERRIDES: Record<number, number> = {
+    61985: 61473, // XM94 Shadow -> XM94
+  };
+
+  for (const [cloneId, baseId] of Object.entries(CLONE_OVERRIDES)) {
+    const id = Number(cloneId);
+    const current = result.get(id);
+    const baseExp = result.get(baseId);
+    // Kasutab põhitanki normi ainult seni, kuni XVM-is pole kloonile ametlikku realistlikku normi
+    if (baseExp && (!current || current.expDamage < baseExp.expDamage * 0.75)) {
+      result.set(id, baseExp);
+    }
+  }
+
   const byCleanName = new Map<string, Wn8Exp>();
-  const groupSums = new Map<string, { count: number; expDamage: number; expFrag: number; expSpot: number; expDef: number; expWinRate: number }>();
+  const groupSums = new Map<
+    string,
+    { count: number; expDamage: number; expFrag: number; expSpot: number; expDef: number; expWinRate: number }
+  >();
 
   const cleanName = (name: string) =>
     name
-      .replace(/\s+(Shadow|B|FL|CL|G|GF|Miel|Mars|Obsidian|Forest Spirit|Alpine Tiger|Schwarzpanzer 58|Patriot|Liberte|Defender|Skorpion G)$/i, '')
+      .replace(
+        /\s+(Shadow|B|FL|CL|G|GF|Miel|Mars|Obsidian|Forest Spirit|Alpine Tiger|Schwarzpanzer 58|Patriot|Liberte|Defender|Skorpion G)$/i,
+        ''
+      )
       .trim()
       .toLowerCase();
 
@@ -58,7 +77,9 @@ export function fillMissingWn8Expected(
     const exp = result.get(id);
     if (!exp) continue;
 
-    byCleanName.set(cleanName(info.name), exp);
+    if (cleanName(info.name) === info.name.trim().toLowerCase()) {
+      byCleanName.set(cleanName(info.name), exp);
+    }
 
     const key = `${info.tier}_${info.type}`;
     const g = groupSums.get(key) ?? { count: 0, expDamage: 0, expFrag: 0, expSpot: 0, expDef: 0, expWinRate: 0 };
@@ -71,18 +92,23 @@ export function fillMissingWn8Expected(
     groupSums.set(key, g);
   }
 
-  // 2. Täidame puuduvad tankid (kloonid või täiesti uued tankid)
   for (const [id, info] of tankInfos.entries()) {
-    if (result.has(id)) continue;
+    const current = result.get(id);
+    const cleaned = cleanName(info.name);
 
-    // Proovi leida klooni põhitank nime järgi
-    const cloneMatch = byCleanName.get(cleanName(info.name));
-    if (cloneMatch) {
-      result.set(id, cloneMatch);
-      continue;
+    // Kloon-tankide sidumine põhitankiga nime järgi (kui kloonil puudub norm või on ebanormaalselt madal)
+    if (cleaned !== info.name.trim().toLowerCase() && byCleanName.has(cleaned)) {
+      const baseExp = byCleanName.get(cleaned)!;
+      if (!current || current.expDamage < baseExp.expDamage * 0.75) {
+        result.set(id, baseExp);
+        continue;
+      }
     }
 
-    // Kui on täiesti uus tank, võta sama Tier + Type keskmine
+    // Kui XVM-is on ametlik väärtus olemas, jäta see alles
+    if (result.has(id)) continue;
+
+    // Täiesti uue tanki puhul arvuta sama Tier + Type keskmine
     const g = groupSums.get(`${info.tier}_${info.type}`);
     if (g && g.count > 0) {
       result.set(id, {
