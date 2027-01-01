@@ -113,7 +113,29 @@ export function fillMissingWn8Expected(
       });
     }
   }
+  // Universaalsed baasnormid (Tier_Type) juhuks, kui mängijal endal pole garaažis teist sama taseme/klassi tanki
+  const DEFAULT_TIER_TYPE_EXP: Record<string, Wn8Exp> = {
+    '8_mediumTank': { expDamage: 1580, expFrag: 1.15, expSpot: 1.45, expDef: 0.95, expWinRate: 53.5 },
+    '8_heavyTank': { expDamage: 1650, expFrag: 1.1, expSpot: 1.15, expDef: 0.9, expWinRate: 53.0 },
+    '8_AT-SPG': { expDamage: 1620, expFrag: 1.15, expSpot: 0.95, expDef: 0.95, expWinRate: 53.0 },
+    '8_lightTank': { expDamage: 1150, expFrag: 0.95, expSpot: 2.35, expDef: 0.9, expWinRate: 53.5 },
+    '9_mediumTank': { expDamage: 1950, expFrag: 1.2, expSpot: 1.45, expDef: 0.95, expWinRate: 53.5 },
+    '9_heavyTank': { expDamage: 2050, expFrag: 1.15, expSpot: 1.15, expDef: 0.9, expWinRate: 53.0 },
+    '9_AT-SPG': { expDamage: 2000, expFrag: 1.2, expSpot: 0.95, expDef: 0.95, expWinRate: 53.0 },
+    '9_lightTank': { expDamage: 1400, expFrag: 1.0, expSpot: 2.4, expDef: 0.9, expWinRate: 53.5 },
+    '10_mediumTank': { expDamage: 2350, expFrag: 1.25, expSpot: 1.5, expDef: 0.95, expWinRate: 53.5 },
+    '10_heavyTank': { expDamage: 2450, expFrag: 1.2, expSpot: 1.15, expDef: 0.9, expWinRate: 53.0 },
+    '10_AT-SPG': { expDamage: 2400, expFrag: 1.25, expSpot: 0.95, expDef: 0.95, expWinRate: 53.0 },
+    '10_lightTank': { expDamage: 1650, expFrag: 1.05, expSpot: 2.5, expDef: 0.9, expWinRate: 53.5 },
+  };
 
+  for (const [id, info] of tankInfos.entries()) {
+    if (result.has(id)) continue;
+    const fallback = DEFAULT_TIER_TYPE_EXP[`${info.tier}_${info.type}`];
+    if (fallback) {
+      result.set(id, fallback);
+    }
+  }
   return result;
 }
 export async function findPlayer(nickname: string): Promise<PlayerSearchResult | null> {
