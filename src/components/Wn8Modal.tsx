@@ -108,7 +108,26 @@ export default function Wn8Modal({
       cancelled = true;
     };
   }, [accountId, currentWn8, currentBattles]);
+function wn8Hex(wn8: number): string {
+  if (wn8 < 300) return '#ef4444';   // punane
+  if (wn8 < 450) return '#f97316';   // oranž
+  if (wn8 < 650) return '#eab308';   // kollane
+  if (wn8 < 900) return '#84cc16';   // heleroheline
+  if (wn8 < 1200) return '#22c55e';  // roheline
+  if (wn8 < 1600) return '#10b981';  // tumeroheline
+  if (wn8 < 2000) return '#38bdf8';  // sinine (väga hea)
+  if (wn8 < 2450) return '#0284c7';  // tumesinine
+  if (wn8 < 2900) return '#a855f7';  // lilla (unicum)
+  return '#9333ea';                  // tumelilla
+}
 
+const WN8_BANDS = [
+  { val: 900, label: '900', color: '#84cc16' },
+  { val: 1200, label: '1200', color: '#22c55e' },
+  { val: 1600, label: '1600 • väga hea', color: '#38bdf8' },
+  { val: 2000, label: '2000', color: '#0284c7' },
+  { val: 2450, label: '2450 • Unicum', color: '#a855f7' },
+];
   const W = 720;
   const H = 260;
   const PAD_L = 52;
@@ -239,7 +258,33 @@ export default function Wn8Modal({
                   </g>
                 );
               })}
-
+          {WN8_BANDS.filter((b) => b.val > minVal && b.val < maxVal).map((b) => {
+            const y = PAD_T + plotH - ((b.val - minVal) / range) * plotH;
+            return (
+              <g key={b.val}>
+                <line
+                  x1={PAD_L}
+                  y1={y}
+                  x2={W - PAD_R}
+                  y2={y}
+                  stroke={b.color}
+                  strokeOpacity="0.45"
+                  strokeWidth="1.2"
+                  strokeDasharray="4 4"
+                />
+                <text
+                  x={W - PAD_R}
+                  y={y - 5}
+                  textAnchor="end"
+                  fill={b.color}
+                  fillOpacity="0.85"
+                  className="text-[10px] font-medium"
+                >
+                  {b.label}
+                </text>
+              </g>
+            );
+          })}
               {areaPath && <path d={areaPath} fill="url(#wn8Area)" />}
               {coords.length > 1 && (
                 <path
@@ -284,17 +329,17 @@ export default function Wn8Modal({
                         {c.point.label}
                       </text>
                     )}
-                    <circle
-                      cx={c.x}
-                      cy={c.y}
-                      r={isSelected ? 6 : 4}
-                      className="cursor-pointer transition-all"
-                      fill={isSelected ? '#fbbf24' : '#1c1917'}
-                      stroke="#f59e0b"
-                      strokeWidth="2.5"
-                      onMouseEnter={() => setHoverIdx(i)}
-                      onClick={() => setHoverIdx(i)}
-                    />
+                                    <circle
+                  cx={c.x}
+                  cy={c.y}
+                  r={isSelected ? 6 : 4.5}
+                  className="cursor-pointer transition-all"
+                  fill={isSelected ? wn8Hex(c.point.wn8) : '#1c1917'}
+                  stroke={wn8Hex(c.point.wn8)}
+                  strokeWidth="2.5"
+                  onMouseEnter={() => setHoverIdx(i)}
+                  onClick={() => setHoverIdx(i)}
+                />
                     <rect
                       x={c.x - 16}
                       y={PAD_T}
