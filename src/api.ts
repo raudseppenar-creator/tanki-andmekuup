@@ -43,13 +43,6 @@ export function fillMissingWn8Expected(
 ): Map<number, Wn8Exp> {
   const result = new Map(wn8Exp);
 
-    // Kui tankil (nt XM94 Shadow, ID 70689) on XVM-is liiga madal ajutine norm, eemalda see,
-  // et kood arvutaks alla 1450 dmg puhul automaatselt sama Tier + Type keskmise (kuni XVM parandab)
-  const XM94_SHADOW_ID = 70689;
-  const shadowExp = result.get(XM94_SHADOW_ID);
-  if (shadowExp && shadowExp.expDamage < 1450) {
-    result.delete(XM94_SHADOW_ID);
-  }
 
   const byCleanName = new Map<string, Wn8Exp>();
   const groupSums = new Map<
