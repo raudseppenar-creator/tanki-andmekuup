@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Filter, AlertTriangle, Loader2, Crosshair, Swords, X, History, Play, RefreshCw, RotateCcw, Timer, Trophy } from 'lucide-react';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
-import { findPlayer, fetchPlayerStats, fetchTankInfos, fetchTankMarks, fetchWn8Expected, fetchTankMoERequirements, fetchAccountMaxDamage, type Wn8Exp } from './api';
+import { ..., fetchWn8Expected, fillMissingWn8Expected } from './api';
 import { supabase, isSupabaseConfigured } from './supabase';
 import {
   fetchAccountGunmarks,
@@ -277,11 +277,12 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
           return;
         }
 
-        const [infos, wn8exp] = await Promise.all([
-          fetchTankInfos(stats.map((s) => s.tank_id)),
-          fetchWn8Expected().catch(() => new Map<number, Wn8Exp>()),
-        ]);
-        wn8ExpRef.current = wn8exp;
+            let [infos, wn8exp] = await Promise.all([
+      fetchTankInfos(stats.map((s) => s.tank_id)),
+      fetchWn8Expected().catch(() => new Map<number, Wn8Exp>()),
+    ]);
+    wn8exp = fillMissingWn8Expected(wn8exp, infos);
+    wn8ExpRef.current = wn8exp;
 
         fetchTankMoERequirements()
           .then((m) => {
