@@ -10,6 +10,7 @@ import {
   fillMissingWn8Expected,
   fetchTankMoERequirements,
   fetchAccountMaxDamage,
+  fetchAccountWtr,
   type Wn8Exp,
 } from './api';
 import { supabase, isSupabaseConfigured } from './supabase';
@@ -92,6 +93,7 @@ const [page, setPage] = useState(1);
   const [targetsState, setTargetsState] = useState<'idle' | 'loading' | 'saving' | 'saved' | 'error'>('idle');
   const [recent, setRecent] = useState<{ account_id: number; nickname: string }[]>([]);
   const [summary, setSummary] = useState<AccountSummary | null>(null);
+    const [accountWtr, setAccountWtr] = useState<number | null>(null);
   const [moeReqs, setMoeReqs] = useState<Map<number, TankMoE>>(new Map());
   const [moeState, setMoeState] = useState<'ok' | 'unavailable'>('ok');
     const [moeDeltas, setMoeDeltas] = useState<Map<number, number>>(new Map());
@@ -271,10 +273,11 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
         accountIdRef.current = player.account_id;
         setPlayerName(player.nickname);
 
-               const [stats, marks, accountMaxDmg, savedTargets] = await Promise.all([
+                const [stats, marks, accountMaxDmg, wtrVal, savedTargets] = await Promise.all([
           fetchPlayerStats(player.account_id),
           fetchTankMarks(player.account_id),
           fetchAccountMaxDamage(player.account_id).catch(() => null),
+                            fetchAccountWtr(player.account_id),
           supabase
             ? supabase
                 .from('tank_targets')
@@ -282,6 +285,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
                 .eq('account_id', player.account_id)
             : Promise.resolve({ data: null, error: null }),
         ]);
+                setAccountWtr(wtrVal);
 
         if (!stats.length) {
           setStatus('private');
@@ -938,7 +942,7 @@ const favKey = `wot_gm_favorites_${playerName.toLowerCase()}`;
             </div>
 
             {/* üldstatistika kaardid */}
-                     <StatsOverview rows={rows} accountId={accountIdRef.current} rawStats={currentStatsRef.current} wn8Exp={wn8ExpRef.current} lang={lang} />
+             <StatsOverview rows={rows} accountId={accountIdRef.current} rawStats={currentStatsRef.current} wn8Exp={wn8ExpRef.current} wtr={accountWtr} lang={lang} />
             {summary && (
               <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
                <div
