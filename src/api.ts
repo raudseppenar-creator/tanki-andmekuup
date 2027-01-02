@@ -306,3 +306,14 @@ export async function fetchAccountMaxDamage(
     tankId: Number(all.max_damage_tank_id),
   };
 }
+export async function fetchAccountWtr(accountId: number): Promise<number | null> {
+  try {
+    const data = await fetchWg<Record<string, { rating?: number } | null>>('/wot/account/wtr/', {
+      account_id: String(accountId),
+    });
+    const rating = data?.[String(accountId)]?.rating;
+    return typeof rating === 'number' && rating > 0 ? Math.round(rating) : null;
+  } catch {
+    return null;
+  }
+}
