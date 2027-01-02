@@ -22,6 +22,7 @@ type PeriodStats = {
   battles: number;
   avgTier: string;
   wn8: number | null;
+    wtr?: number | null;
   winPct: string;
   avgDmg: string;
   avgAssist: string;
@@ -46,17 +47,24 @@ function getTallinnResetDateKey(daysAgo = 0): string {
   tallinnNow.setDate(tallinnNow.getDate() - daysAgo);
   return `${tallinnNow.getFullYear()}-${String(tallinnNow.getMonth() + 1).padStart(2, '0')}-${String(tallinnNow.getDate()).padStart(2, '0')}`;
 }
+function readSnapshotWtr(tanksArr: unknown): number | null {
+  if (!Array.isArray(tanksArr)) return null;
+  const meta = tanksArr.find((x: any) => Number(x?.id) === -1);
+  return typeof meta?.wtr === 'number' && meta.wtr > 0 ? meta.wtr : null;
+}
 export default function StatsOverview({
   rows,
   accountId,
   rawStats = [],
   wn8Exp = new Map(),
+    wtr = null,
   lang = 'et',
 }: {
   rows: Row[];
   accountId?: number | null;
   rawStats?: TankStats[];
   wn8Exp?: Map<number, Wn8Exp>;
+    wtr?: number | null;
   lang?: Lang;
 }) {
   const t = TRANSLATIONS[lang];
@@ -106,19 +114,27 @@ const todayKey = getTallinnResetDateKey(0);
       const currentBattles = payload.reduce((s, t) => s + t.b, 0);
       const existingToday = (data ?? []).find((d) => d.snap_date === todayKey);
 
+           const fullPayload = wtr !== null ? [...payload, { id: -1, wtr }] : payload;
       if (!existingToday && payload.length > 0 && currentBattles >= lastBattles) {
         await supabase.from('daily_snapshots').insert({
           account_id: accountId,
           snap_date: todayKey,
-          tanks: payload,
+          tanks: fullPayload,
         });
+      } else if (existingToday && wtr !== null && readSnapshotWtr(existingToday.tanks) !== wtr) {
+        const cleaned = (existingToday.tanks ?? []).filter((x: any) => Number(x?.id) !== -1);
+        await supabase
+          .from('daily_snapshots')
+          .update({ tanks: [...cleaned, { id: -1, wtr }] })
+          .eq('account_id', accountId)
+          .eq('snap_date', todayKey);
       }
     })();
-  }, [accountId, rows]);
+  }, [accountId, rows, wtr]);
 
   const calcOverall = (): PeriodStats => {
     const b = rows.reduce((a, r) => a + r.battles, 0);
-    if (!b) return { battles: 0, avgTier: '—', wn8: null, winPct: '—', avgDmg: '—', avgAssist: '—', avgComb: '—', frags: '—' };
+       if (!b) return { battles: 0, avgTier: '-', wn8: null, wtr, winPct: '-', avgDmg: '-', avgAssist: '-', avgComb: '-', frags: '-' };
     const wins = rows.reduce((a, r) => a + r.wins, 0);
     const dmg = rows.reduce((a, r) => a + r.avgDirectDamage * r.battles, 0);
     const ast = rows.reduce((a, r) => a + (r.avgSpottingAssist + r.avgTrackAssist) * r.battles, 0);
@@ -132,6 +148,7 @@ const todayKey = getTallinnResetDateKey(0);
       battles: b,
       avgTier: (tier / b).toFixed(2),
       wn8,
+            wtr,
       winPct: ((wins / b) * 100).toFixed(2) + '%',
       avgDmg: Math.round(dmg / b).toString(),
       avgAssist: Math.round(ast / b).toString(),
@@ -235,6 +252,7 @@ const todayKey = getTallinnResetDateKey(0);
     { key: 'battles', label: t.battles, val: (s) => s.battles, fmt: (v) => Math.round(v).toString(), render: (s) => (s.battles ? s.battles.toString() : '0') },
     { key: 'tier', label: t.avgTierRow, val: (s) => (s.avgTier === '—' ? null : parseFloat(s.avgTier)), fmt: (v) => v.toFixed(2), render: (s) => s.avgTier },
     { key: 'wn8', label: 'WN8', val: (s) => s.wn8, fmt: (v) => Math.round(v).toString(), render: (s) => s.wn8 !== null ? <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${wn8Color(s.wn8)}`}>{s.wn8}</span> : '—' },
+          { key: 'wtr', label: 'WTR', val: (s) => s.wtr ?? null, fmt: (v) => Math.round(v).toString(), render: (s) => (s.wtr != null ? <span className="font-bold text-amber-300">{s.wtr}</span> : '—') },
     { key: 'wr', label: t.winRate, val: (s) => (s.winPct === '—' ? null : parseFloat(s.winPct)), fmt: (v) => v.toFixed(2) + '%', render: (s) => s.winPct },
     { key: 'dmg', label: t.avgDamage, val: (s) => (s.avgDmg === '—' ? null : parseFloat(s.avgDmg)), fmt: (v) => Math.round(v).toString(), render: (s) => s.avgDmg },
     { key: 'ast', label: t.assistDmg, val: (s) => (s.avgAssist === '—' ? null : parseFloat(s.avgAssist)), fmt: (v) => Math.round(v).toString(), render: (s) => s.avgAssist },
@@ -304,14 +322,15 @@ const todayKey = getTallinnResetDateKey(0);
                           const twVal = computeTankWn8({ tank_id: tid, battles: tb, wins: tw, damage_dealt: td, frags: tf, spotted: ts, dropped_capture_points: 0, damage_assisted_radio: ta, damage_assisted_track: 0, marksOnGun: 0 }, wn8Exp.get(tid));
                           if (twVal !== null) { wn8Acc += twVal * tb; wn8B += tb; }
                         }
-                        const basePs: PeriodStats = b
-                          ? { battles: b, avgTier: tierB ? (tierSum / tierB).toFixed(2) : '—', wn8: wn8B ? Math.round(wn8Acc / wn8B) : null, winPct: ((w / b) * 100).toFixed(2) + '%', avgDmg: Math.round(d / b).toString(), avgAssist: Math.round(a / b).toString(), avgComb: Math.round((d + a) / b).toString(), frags: (f / b).toFixed(2) }
-                          : { battles: 0, avgTier: '—', wn8: null, winPct: '—', avgDmg: '—', avgAssist: '—', avgComb: '—', frags: '—' };
+                                   const baseWtr = readSnapshotWtr(baseEntry.tanks);
+            const basePs: PeriodStats = b
+              ? { battles: b, avgTier: tierB ? (tierSum / tierB).toFixed(2) : '-', wn8: wn8B ? Math.round(wn8Acc / wn8B) : null, wtr: baseWtr, winPct: ((w / b) * 100).toFixed(2) + '%', avgDmg: Math.round(d / b).toString(), avgAssist: Math.round(a / b).toString(), avgComb: Math.round((d + a) / b).toString(), frags: (f / b).toFixed(2) }
+              : { battles: 0, avgTier: '-', wn8: null, wtr: baseWtr, winPct: '-', avgDmg: '-', avgAssist: '-', avgComb: '-', frags: '-' };
                         const curV = m.val(c.stats);
                         const oldV = m.val(basePs);
                         if (curV !== null && oldV !== null) {
                           const diff = curV - oldV;
-                          const eps = m.key === 'battles' || m.key === 'wn8' || m.key === 'dmg' || m.key === 'ast' || m.key === 'comb' ? 0.5 : 0.005;
+                          const eps = m.key === 'battles' || m.key === 'wn8' || m.key === 'wtr' || m.key === 'dmg' || m.key === 'ast' || m.key === 'comb' ? 0.5 : 0.005;
                           if (Math.abs(diff) >= eps) {
                             const sign = diff > 0 ? '+' : '';
                             const formatted =
@@ -341,7 +360,7 @@ const todayKey = getTallinnResetDateKey(0);
                 </tr>
                 {isOpen && (() => {
                   const tierMap = new Map<number, number>(rows.map((r: any) => [Number(r.tank_id ?? r.tankId ?? r.id ?? 0), r.tier]));
-                  const pts = historyList
+                   const rawPts = historyList
                     .map((entry) => {
                       let b = 0, w = 0, d = 0, a = 0, f = 0, tierSum = 0, tierB = 0, wn8Acc = 0, wn8B = 0;
                       for (const tk of entry.tanks ?? []) {
@@ -355,10 +374,14 @@ const todayKey = getTallinnResetDateKey(0);
                         const twVal = computeTankWn8({ tank_id: tid, battles: tb, wins: tw, damage_dealt: td, frags: tf, spotted: ts, dropped_capture_points: 0, damage_assisted_radio: ta, damage_assisted_track: 0, marksOnGun: 0 }, wn8Exp.get(tid));
                         if (twVal !== null) { wn8Acc += twVal * tb; wn8B += tb; }
                       }
-                      const ps: PeriodStats = b ? { battles: b, avgTier: tierB ? (tierSum / tierB).toFixed(2) : '—', wn8: wn8B ? Math.round(wn8Acc / wn8B) : null, winPct: ((w / b) * 100).toFixed(2) + '%', avgDmg: Math.round(d / b).toString(), avgAssist: Math.round(a / b).toString(), avgComb: Math.round((d + a) / b).toString(), frags: (f / b).toFixed(2) } : { battles: 0, avgTier: '—', wn8: null, winPct: '—', avgDmg: '—', avgAssist: '—', avgComb: '—', frags: '—' };
-                      return { date: entry.snap_date, battles: ps.battles, value: m.val(ps) };
-                    })
-                    .filter((p): p is { date: string; battles: number; value: number } => p.value !== null && (m.key !== 'tier' || p.value > 0));
+                                   const entryWtr = readSnapshotWtr(entry.tanks);
+              const ps: PeriodStats = b ? { battles: b, avgTier: tierB ? (tierSum / tierB).toFixed(2) : '-', wn8: wn8B ? Math.round(wn8Acc / wn8B) : null, wtr: entryWtr, winPct: ((w / b) * 100).toFixed(2) + '%', avgDmg: Math.round(d / b).toString(), avgAssist: Math.round(a / b).toString(), avgComb: Math.round((d + a) / b).toString(), frags: (f / b).toFixed(2) } : { battles: 0, avgTier: '-', wn8: null, wtr: entryWtr, winPct: '-', avgDmg: '-', avgAssist: '-', avgComb: '-', frags: '-' };
+              return { date: entry.snap_date, battles: ps.battles, value: m.val(ps) };
+            });
+            const firstKnownWtr = m.key === 'wtr' ? (rawPts.find((p) => p.value !== null)?.value ?? m.val(overall)) : null;
+            const pts = rawPts
+              .map((p) => (m.key === 'wtr' && p.value === null && firstKnownWtr !== null ? { ...p, value: firstKnownWtr } : p))
+              .filter((p): p is { date: string; battles: number; value: number } => p.value !== null && (m.key !== 'tier' || p.value > 0));
 
                   const todayKeyNow = getTallinnResetDateKey(0);
                   const curVal = m.val(overall);
