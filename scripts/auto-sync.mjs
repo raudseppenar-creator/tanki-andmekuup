@@ -53,11 +53,13 @@ function calcOverallWn8(tanks, expMap) {
   return totalBattles > 0 ? Math.round(wn8Sum / totalBattles) : null;
 }
 async function syncPlayer(accountId, expMap) {
-  const [statsData, marksData, tanksInfo] = await Promise.all([
+    const [statsData, marksData, tanksInfo, wtrData] = await Promise.all([
         fetchJson('tanks/stats', `account_id=${accountId}&fields=tank_id,all.battles,all.wins,all.damage_dealt,all.damage_assisted_radio,all.damage_assisted_track,all.frags,all.spotted`),
     fetchJson('tanks/achievements', `account_id=${accountId}&fields=tank_id,achievements`),
     fetchJson('encyclopedia/vehicles', `fields=name`),
+          fetchJson('account/wtr', `account_id=${accountId}`).catch(() => null),
   ]);
+    const wtrRating = typeof wtrData?.[String(accountId)]?.rating === 'number' && wtrData[String(accountId)].rating > 0 ? Math.round(wtrData[String(accountId)].rating) : null;
 
   const playerTanks = statsData[accountId] || [];
   const playerMarks = marksData[accountId] || [];
@@ -152,6 +154,7 @@ async function syncPlayer(accountId, expMap) {
         f: t.all?.frags ?? 0,
         s: t.all?.spotted ?? 0,
       }));
+        if (wtrRating !== null) snapPayload.push({ id: -1, wtr: wtrRating });
 
     const lastSnap = existingSnapshots?.[existingSnapshots.length - 1];
     const lastBattles = lastSnap?.tanks?.reduce((sum, t) => sum + (t.b ?? 0), 0) ?? 0;
