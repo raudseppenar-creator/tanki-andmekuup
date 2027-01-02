@@ -226,10 +226,13 @@ const todayKey = getTallinnResetDateKey(0);
     }
 
     if (!totB) return empty;
+         const baseWtr = readSnapshotWtr(baseline.tanks);
+    const wtrDelta = wtr !== null && baseWtr !== null ? wtr - baseWtr : null;
     return {
       battles: totB,
       avgTier: (totTier / totB).toFixed(2),
       wn8: wn8Count ? Math.round(wn8Acc / wn8Count) : null,
+            wtr: wtrDelta,
       winPct: ((totW / totB) * 100).toFixed(2) + '%',
       avgDmg: Math.round(totD / totB).toString(),
       avgAssist: Math.round(totA / totB).toString(),
@@ -252,7 +255,19 @@ const todayKey = getTallinnResetDateKey(0);
     { key: 'battles', label: t.battles, val: (s) => s.battles, fmt: (v) => Math.round(v).toString(), render: (s) => (s.battles ? s.battles.toString() : '0') },
     { key: 'tier', label: t.avgTierRow, val: (s) => (s.avgTier === '—' ? null : parseFloat(s.avgTier)), fmt: (v) => v.toFixed(2), render: (s) => s.avgTier },
     { key: 'wn8', label: 'WN8', val: (s) => s.wn8, fmt: (v) => Math.round(v).toString(), render: (s) => s.wn8 !== null ? <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${wn8Color(s.wn8)}`}>{s.wn8}</span> : '—' },
-          { key: 'wtr', label: 'WTR', val: (s) => s.wtr ?? null, fmt: (v) => Math.round(v).toString(), render: (s) => (s.wtr != null ? <span className="font-bold text-amber-300">{s.wtr}</span> : '—') },
+            {
+      key: 'wtr',
+      label: 'WTR',
+      val: (s) => s.wtr ?? null,
+      fmt: (v) => Math.round(v).toString(),
+      render: (s) => {
+        if (s.wtr == null) return '—';
+        if (s.battles === overall.battles) return <span className="font-bold text-amber-300">{s.wtr}</span>;
+        if (s.wtr > 0) return <span className="font-bold text-emerald-400">+{s.wtr}</span>;
+        if (s.wtr < 0) return <span className="font-bold text-rose-400">{s.wtr}</span>;
+        return <span className="text-stone-400">0</span>;
+      },
+    },
     { key: 'wr', label: t.winRate, val: (s) => (s.winPct === '—' ? null : parseFloat(s.winPct)), fmt: (v) => v.toFixed(2) + '%', render: (s) => s.winPct },
     { key: 'dmg', label: t.avgDamage, val: (s) => (s.avgDmg === '—' ? null : parseFloat(s.avgDmg)), fmt: (v) => Math.round(v).toString(), render: (s) => s.avgDmg },
     { key: 'ast', label: t.assistDmg, val: (s) => (s.avgAssist === '—' ? null : parseFloat(s.avgAssist)), fmt: (v) => Math.round(v).toString(), render: (s) => s.avgAssist },
